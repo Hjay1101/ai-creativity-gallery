@@ -2,6 +2,8 @@
 
 **AI 生成作品 / AI-generated work**
 
+**[立即在线体验 / Play online](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-002&lang=zh)** · [English](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-002&lang=en) · [返回展厅 / Gallery](https://hjay1101.github.io/ai-creativity-gallery/)
+
 交互粒子场分为「环绕」「混沌」「静默」三幕。观众可以换幕、暂停、调节速度和引力，或在画面上操作引力源。
 
 An interactive particle field unfolds in three acts: Orbit, Chaos, and Silence. Switch acts, pause the stage, or adjust the gravity sources.
@@ -26,9 +28,9 @@ Download and extract the ZIP, then serve its folder over local HTTP. Open `http:
 python3 -m http.server --bind localhost 8000
 ```
 
-仓库的 `index.html` 与 ZIP 内原名 HTML 字节一致。ZIP 同附代码许可及第三方声明。此版本可从 GitHub 下载并在本地运行，在线演示尚未部署。
+仓库的 `index.html` 与 ZIP 内原名 HTML 字节一致。ZIP 同附代码许可及第三方声明。此版本可在线体验，也可从 GitHub 下载并在本地运行。
 
-The repository's `index.html` is byte-identical to the HTML in the ZIP. The ZIP also includes the code license and third-party notices. Download it from GitHub to run locally. A hosted demo is pending.
+The repository's `index.html` is byte-identical to the HTML in the ZIP. The ZIP also includes the code license and third-party notices. Play the hosted demo or download it from GitHub to run locally.
 
 ## 介绍视频 / Introduction video
 
