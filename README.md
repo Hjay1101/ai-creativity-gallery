@@ -49,3 +49,15 @@ Suggestions, reproduction reports and original challenge ideas are welcome via G
 各件作品的代码许可和第三方声明请见相应目录。仓库的 [授权说明](LICENSING.md) 列明适用范围。
 
 Each work includes its code license and third-party notices. See [Licensing](LICENSING.md) for scope.
+
+## Gallery V1.0
+
+从仓库根目录运行静态服务器，在浏览器打开首页。/ Serve the repository root and open the homepage in a browser.
+
+```sh
+python3 -m http.server --bind localhost 8000
+```
+
+- 展厅的样式、界面与双语作品资料在 `gallery/`。作品详情使用 `index.html?work=EXP-003&lang=zh`，体验使用 `play.html?work=EXP-003&lang=zh`。相对资源路径适配 GitHub Pages 项目子路径。
+- 新增作品时，先按发布清单审查并准备 `experiments/<slug>/`，再在 `gallery/works.js` 增加记录和双语资料。有已知题目时，可在 `gallery/prompts-en.js` 增加英文译文。仅为已验证的小红书地址填写 `video`。
+- Gallery UI and bilingual exhibit records live in `gallery/`. Add an approved experiment folder and one record in `gallery/works.js` to extend the collection. The original experiment files and checksums remain in their existing folders.
