@@ -1,21 +1,10 @@
 # 作品目录 / Experiment catalog
 
-当前暂无正式发布作品。通过审核后，将按实验编号建立独立目录并在此添加链接。
+| 编号 / ID | 作品 / Work | 模型与工具 / Model and tool | 内容 / About |
+|---|---|---|---|
+| EXP-003 | [太阳系漫游 / Solar Odyssey](EXP-003-solar-odyssey/README.md) | Gemini 4 Neon · Google Antigravity | 从地球启航的三维探索 / A 3D voyage from Earth orbit |
+| EXP-004 | [城市生命体 / Living City](EXP-004-living-city/README.md) | Kimi K3.1 Pro · Kimi Code | 自主运转的三维微缩城市 / A miniature city with an active simulation |
 
-No works have been released yet. Each approved work will have its own directory and catalog entry.
+每个目录提供原始 HTML、下载 ZIP、真实预览图、中英说明、已知题目文本或缺失说明、评测、校验清单与许可。各作品可在本地复现。
 
-建议目录结构 / Proposed layout:
-
-```text
-experiments/EXP-XXX-slug/
-  README.md
-  index.html          # 原始作品或明确标注的在线适配版
-  original/           # 如需适配，保留已获授权的原始文件
-  PROMPT.md
-  EVALUATION.md
-  preview.webp
-  LICENSE             # 适用时
-  THIRD_PARTY_NOTICES.md
-```
-
-每件作品记录模型、日期、运行环境、原始版本、复现方式、评测及局限；不得把未上线作品标为可体验。
+Each folder includes the original HTML, downloadable ZIP, runtime preview, bilingual guide, prompt status, evaluation, checksum manifest, and licensing. The works can be reproduced locally.

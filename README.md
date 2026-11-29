@@ -8,9 +8,16 @@ An independent gallery exploring AI creativity through original challenges, inte
 
 ## 作品 / Works
 
-作品库正在建设中。通过发布审核的作品将在此列出，目前暂无正式发布的作品或在线体验链接。
+V0.1 · 2026-11-29。可下载源码并在本地浏览器运行。
 
-The gallery is being prepared. Reviewed works will be listed here; no demos have been released yet.
+V0.1 · November 29, 2026. Download and run each work in a local browser.
+
+| 编号 / ID | 作品 / Work | 模型与工具 / Model and tool |
+|---|---|---|
+| EXP-003 | [太阳系漫游 / Solar Odyssey](experiments/EXP-003-solar-odyssey/README.md) | Gemini 4 Neon · Google Antigravity |
+| EXP-004 | [城市生命体 / Living City](experiments/EXP-004-living-city/README.md) | Kimi K3.1 Pro · Kimi Code |
+
+在线演示尚未部署。 / Hosted demos are pending.
 
 ## 我们如何研究 / Our approach
 
@@ -19,7 +26,7 @@ The gallery is being prepared. Reviewed works will be listed here; no demos have
 - 真实运行与独立评测，诚实记录限制。 / Real execution, independent evaluation, and transparent limitations.
 - 不以不同题目的分数直接排名模型。 / Scores from different tasks are not model rankings.
 
-## 每个作品将包含 / What each release includes
+## 作品材料 / Release materials
 
 真实作品截图、交互体验（如适用）、原始源码、测试 Prompt、模型与测试条件、公开评测及运行说明；实际发布内容以每个作品的授权和证据为准。
 
@@ -37,6 +44,6 @@ Suggestions, reproduction reports and original challenge ideas are welcome via G
 
 ## License / 授权
 
-本库当前未授予统一的开源许可证。正式发布的作品将分别说明授权及第三方依赖；请参阅 [LICENSING.md](LICENSING.md)。
-No blanket open-source license is granted at this stage. Individual releases will state their applicable terms.
+各件作品的代码许可和第三方声明请见相应目录。仓库的 [授权说明](LICENSING.md) 列明适用范围。
 
+Each work includes its code license and third-party notices. See [Licensing](LICENSING.md) for scope.

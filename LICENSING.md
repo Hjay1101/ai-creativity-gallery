@@ -1,9 +1,9 @@
 # 授权与第三方材料 / Licensing
 
-Public visibility does not itself grant a blanket license to copy, modify, or redistribute content.
+各已发布实验的可授权代码采用该目录中的 MIT 许可证。内置第三方代码沿用其原许可，见同目录的第三方声明。许可证范围以各件文件和权利归属为准。
 
-目前尚未确定统一许可证；作品正式发布时将逐项明确代码、文档、第三方依赖、图片和音乐的授权。第三方许可证与版权声明必须保留，不因本库未来选择的许可证而失效。
+Each published experiment's licensable code is available under the MIT license in its directory. Bundled third-party code retains its original terms, listed in the accompanying notices.
 
-Each released work must include its applicable license and notices for third-party dependencies and assets. A future repository-level license will not override third-party terms.
+代码许可证的授权范围为代码。实验题目、说明和预览图随仓库公开供阅览，另行使用须遵循相关权利人授权。
 
-若某项作品的授权无法确认，则不发布相关源码或素材。未经授权的内容不得提交。This notice is not a license grant.
+The code license covers code. Prompts, documentation, and preview images are published for viewing and are subject to their respective rights holders' permissions.
