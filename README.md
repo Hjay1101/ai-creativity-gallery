@@ -14,6 +14,8 @@ V0.1 · November 29, 2026. Download and run each work in a local browser.
 
 | 编号 / ID | 作品 / Work | 模型与工具 / Model and tool |
 |---|---|---|
+| EXP-001 | [AI Agent 指挥中心 / AI Agent Command Center](experiments/EXP-001-agent-command-center/README.md) | GLM-5.4 · ZCode |
+| EXP-002 | [引力剧场 / Gravity Theatre](experiments/EXP-002-gravity-theatre/README.md) | GLM-5.4 · ZCode |
 | EXP-003 | [太阳系漫游 / Solar Odyssey](experiments/EXP-003-solar-odyssey/README.md) | Gemini 4 Neon · Google Antigravity |
 | EXP-004 | [城市生命体 / Living City](experiments/EXP-004-living-city/README.md) | Kimi K3.1 Pro · Kimi Code |
 
