@@ -6,20 +6,26 @@
 
 An independent gallery exploring AI creativity through original challenges, interactive works, and evidence-based evaluations.
 
+## [进入在线展厅 / Explore the live gallery](https://hjay1101.github.io/ai-creativity-gallery/)
+
+**V1.0 已上线 / Now live** · 无需安装，直接在浏览器体验四件作品。 / Play all four works in your browser, no installation required.
+
+[中文版 / 中文](https://hjay1101.github.io/ai-creativity-gallery/index.html?lang=zh) · [English](https://hjay1101.github.io/ai-creativity-gallery/index.html?lang=en)
+
 ## 作品 / Works
 
-V0.1 · 2026-11-29。可下载源码并在本地浏览器运行。
+首批作品 V0.1 · 2026-11-29；展厅 V1.0 已上线，支持在线体验及源码下载。
 
-V0.1 · November 29, 2026. Download and run each work in a local browser.
+First collection V0.1 · November 29, 2026. Gallery V1.0 is live; play online or download the source.
 
-| 编号 / ID | 作品 / Work | 模型与工具 / Model and tool |
-|---|---|---|
-| EXP-001 | [AI Agent 指挥中心 / AI Agent Command Center](experiments/EXP-001-agent-command-center/README.md) | GLM-5.4 · ZCode |
-| EXP-002 | [引力剧场 / Gravity Theatre](experiments/EXP-002-gravity-theatre/README.md) | GLM-5.4 · ZCode |
-| EXP-003 | [太阳系漫游 / Solar Odyssey](experiments/EXP-003-solar-odyssey/README.md) | Gemini 4 Neon · Google Antigravity |
-| EXP-004 | [城市生命体 / Living City](experiments/EXP-004-living-city/README.md) | Kimi K3.1 Pro · Kimi Code |
+| 编号 / ID | 作品 / Work | 模型与工具 / Model and tool | 在线体验 / Play online |
+|---|---|---|---|
+| EXP-001 | [AI Agent 指挥中心 / AI Agent Command Center](experiments/EXP-001-agent-command-center/README.md) | GLM-5.4 · ZCode | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-001&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-001&lang=en) |
+| EXP-002 | [引力剧场 / Gravity Theatre](experiments/EXP-002-gravity-theatre/README.md) | GLM-5.4 · ZCode | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-002&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-002&lang=en) |
+| EXP-003 | [太阳系漫游 / Solar Odyssey](experiments/EXP-003-solar-odyssey/README.md) | Gemini 4 Neon · Google Antigravity | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-003&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-003&lang=en) |
+| EXP-004 | [城市生命体 / Living City](experiments/EXP-004-living-city/README.md) | Kimi K3.1 Pro · Kimi Code | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-004&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-004&lang=en) |
 
-在线演示尚未部署。 / Hosted demos are pending.
+部分作品需要 WebGL2；原作保留原界面语言。 / Some works require WebGL2; the original interface languages are preserved.
 
 ## 我们如何研究 / Our approach
 
@@ -50,7 +56,7 @@ Suggestions, reproduction reports and original challenge ideas are welcome via G
 
 Each work includes its code license and third-party notices. See [Licensing](LICENSING.md) for scope.
 
-## Gallery V1.0
+## Gallery V1.0 · 本地开发 / Local development
 
 从仓库根目录运行静态服务器，在浏览器打开首页。/ Serve the repository root and open the homepage in a browser.
 
