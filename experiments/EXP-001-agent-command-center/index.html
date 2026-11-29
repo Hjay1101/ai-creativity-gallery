@@ -1,0 +1,1954 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0e0f10">
+<title>AI Mission Control · 多智能体协作指挥中心</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e0f10'/%3E%3Cellipse cx='16' cy='16' rx='12' ry='5.2' fill='none' stroke='%23f4b942' stroke-width='1.6' transform='rotate(-30 16 16)'/%3E%3Ccircle cx='16' cy='16' r='3.6' fill='%23f4b942'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#0e0f10;--panel:#141517;--panel-2:#191a1d;--panel-3:#212226;
+  --line:rgba(255,255,255,.07);--line-2:rgba(255,255,255,.12);--line-3:rgba(255,255,255,.22);
+  --ink:#ededf0;--ink-2:#a9abb1;--ink-3:#76787f;--ink-4:#4e5056;
+  --amber:#f4b942;--amber-2:#ffd37a;--amber-soft:rgba(244,185,66,.13);--amber-line:rgba(244,185,66,.5);
+  --green:#4cd688;--green-soft:rgba(76,214,136,.13);
+  --red:#ff6464;--red-soft:rgba(255,100,100,.11);--red-line:rgba(255,100,100,.5);
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono",Menlo,Consolas,"Liberation Mono",monospace;
+  --ease:cubic-bezier(.2,.7,.2,1);
+  --stream-h:196px;--hdr:54px;--tabbar:56px;
+}
+
+/* ---------- base ---------- */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:none;
+  background:var(--bg);color:var(--ink);font:12.5px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:disabled{cursor:default}
+svg{display:block}
+h3,h4{font-weight:600}
+[hidden]{display:none!important}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.micro{font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+::selection{background:rgba(244,185,66,.3)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border:2px solid transparent;background-clip:padding-box;border-radius:6px}
+::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.26);border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-corner{background:transparent}
+
+/* ---------- state palette: only what is happening now, and what is wrong, carries colour ---------- */
+.s-running{--sc:var(--amber);--sc-soft:var(--amber-soft);--sc-line:var(--amber-line)}
+.s-paused{--sc:var(--ink-2);--sc-soft:rgba(255,255,255,.07);--sc-line:var(--line-2)}
+.s-attention,.s-blocked,.s-error,.s-failed{--sc:var(--red);--sc-soft:var(--red-soft);--sc-line:var(--red-line)}
+.s-done{--sc:var(--green);--sc-soft:var(--green-soft);--sc-line:rgba(76,214,136,.45)}
+.s-idle,.s-queued,.s-pending,.s-skipped{--sc:var(--ink-3);--sc-soft:rgba(255,255,255,.05);--sc-line:var(--line-2)}
+.d.s-running{background:var(--amber)}.d.s-done{background:var(--green)}.d.s-failed{background:var(--red)}
+.d.s-queued{background:transparent;border:1px solid var(--ink-3)}.d.s-skipped{background:var(--ink-4)}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 13px;border-radius:7px;border:1px solid var(--line-2);
+  font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .2s,border-color .2s,color .2s,transform .12s,opacity .2s}
+.btn svg{width:12px;height:12px;flex:none}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn.solid{background:var(--amber);border-color:var(--amber);color:#191307}
+.btn.solid:hover:not(:disabled){background:var(--amber-2);border-color:var(--amber-2)}
+.btn.ghost{color:var(--ink)}
+.btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.07);border-color:var(--line-3)}
+.btn.danger{color:var(--red);border-color:var(--red-line);background:var(--red-soft)}
+.btn.danger:hover:not(:disabled){background:rgba(255,100,100,.2)}
+.btn:disabled{opacity:.55}
+.btn.icon{width:32px;padding:0;color:var(--ink-3)}
+.btn.icon:hover:not(:disabled){color:var(--ink)}
+.btn.sm{height:26px;padding:0 10px;font-size:11.5px;border-radius:6px}
+.btn.w{width:100%}
+.btn.is-loading::before{content:"";width:12px;height:12px;border:1.6px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .8s linear infinite}
+.btn.is-loading svg{display:none}
+.segctl{display:flex;border:1px solid var(--line-2);border-radius:7px;overflow:hidden;flex:none}
+.segctl button{height:26px;min-width:34px;padding:0 8px;font:11px/1 var(--mono);color:var(--ink-3);transition:background .2s,color .2s}
+.segctl button+button{border-left:1px solid var(--line)}
+.segctl button:hover{color:var(--ink)}
+.segctl button[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.09)}
+
+/* ---------- header ---------- */
+.hdr{flex:none;height:var(--hdr);display:flex;align-items:center;gap:16px;padding:0 14px 0 16px;background:var(--panel);border-bottom:1px solid var(--line);position:relative;z-index:5}
+.hdr-a,.hdr-b{display:contents}
+.brand{display:flex;align-items:center;gap:9px;flex:none}
+.brand>svg{width:20px;height:20px;color:var(--amber)}
+.brand b{font-size:12.5px;font-weight:700;letter-spacing:.13em;text-transform:uppercase;white-space:nowrap}
+.hsep{width:1px;height:20px;background:var(--line-2);flex:none}
+.mission{display:flex;flex-direction:column;gap:3px;flex:none}
+.mission b{font-size:12.5px;font-weight:600;white-space:nowrap}
+.mission span{font:10px/1 var(--mono);letter-spacing:.06em;color:var(--ink-3);white-space:nowrap}
+.state{display:inline-flex;align-items:center;gap:7px;height:26px;padding:0 11px 0 10px;border-radius:13px;border:1px solid var(--sc-line);background:var(--sc-soft);
+  color:var(--sc);font-size:11.5px;font-weight:600;white-space:nowrap;flex:none;transition:color .3s,border-color .3s,background .3s}
+.state i{width:7px;height:7px;border-radius:50%;background:var(--sc);flex:none;transition:background .3s}
+.state.s-running i,.agent.s-running .ag-s i,.pill.s-running i{animation:ping 1.7s ease-out infinite}
+.state.s-attention i,.state.s-blocked i,.agent.s-error .ag-s i{animation:blink 1.1s ease-in-out infinite}
+.met{font:12px/1 var(--mono);color:var(--ink-4);white-space:nowrap;flex:none;font-variant-numeric:tabular-nums}
+.met b{font-weight:500;color:var(--ink)}
+.progress{flex:1;min-width:72px;display:flex;align-items:center;gap:12px}
+.strip{display:flex;gap:3px;flex:1;max-width:300px;min-width:52px}
+.seg{position:relative;flex:1;min-width:3px;height:14px;border-radius:3px;background:var(--panel-3);overflow:hidden;transition:background .35s,transform .15s}
+.seg i{position:absolute;left:0;top:0;bottom:0;background:var(--amber)}
+.seg.s-running{background:var(--amber-soft)}
+.seg.s-done{background:rgba(76,214,136,.62)}
+.seg.s-failed{background:var(--red)}
+.seg.s-skipped{background:transparent;box-shadow:inset 0 0 0 1px var(--line-3)}
+.seg.is-blocked{background:repeating-linear-gradient(135deg,rgba(255,100,100,.45) 0 3px,transparent 3px 6px)}
+.seg:hover{transform:scaleY(1.35)}
+.seg.is-sel{outline:1px solid var(--ink);outline-offset:1px}
+.pnum{display:flex;align-items:baseline;gap:6px;flex:none;white-space:nowrap}
+.pnum b{font:600 15px/1 var(--mono);font-variant-numeric:tabular-nums}
+.pnum span{font-size:11px;color:var(--ink-3);white-space:nowrap}
+.speed{display:flex;align-items:center;gap:8px;flex:none}
+.controls{display:flex;align-items:center;gap:8px;flex:none}
+
+/* ---------- incident banner ---------- */
+.banner{flex:none;display:none;align-items:center;gap:10px;height:40px;padding:0 12px 0 13px;
+  background:linear-gradient(90deg,rgba(255,100,100,.15),rgba(255,100,100,.04) 60%);border-bottom:1px solid rgba(255,100,100,.22);font-size:12px;animation:bannerIn .35s var(--ease)}
+.banner.show{display:flex}
+.banner .b-ic{color:var(--red);display:grid;place-items:center;flex:none}
+.banner .b-ic svg{width:15px;height:15px}
+.banner b{font-weight:600;white-space:nowrap}
+.banner .b-sub{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.banner .b-sp{flex:1;min-width:0}
+.banner .b-link{color:var(--ink-2);font-weight:600;font-size:12px;height:26px;padding:0 9px;border-radius:6px;white-space:nowrap;flex:none}
+.banner .b-link:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.banner .b-x{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--ink-3);flex:none}
+.banner .b-x:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.banner .b-x svg{width:13px;height:13px}
+
+/* ---------- workbench ---------- */
+.wb{flex:1;min-height:0;display:flex}
+
+/* rail */
+.rail{position:relative;width:220px;flex:none;display:flex;flex-direction:column;min-height:0;border-right:1px solid var(--line);background:var(--panel)}
+.rail-head{flex:none;height:42px;display:flex;align-items:center;justify-content:space-between;padding:0 14px 0 16px;border-bottom:1px solid var(--line)}
+.rh-c{font:10.5px/1 var(--mono);color:var(--ink-4);white-space:nowrap}
+.rh-c.on{color:var(--amber)}
+.rail-body{flex:1;min-height:0;overflow:auto;padding:8px}
+.ag-g{width:28px;height:28px;flex:none;border-radius:8px;border:1px solid var(--line-2);background:var(--panel-2);display:grid;place-items:center;color:var(--ink-2);
+  transition:border-color .3s,color .3s}
+.ag-g svg{width:15px;height:15px}
+.ovw{display:flex;align-items:center;gap:10px;width:100%;height:40px;padding:0 10px;border-radius:8px;text-align:left;position:relative;transition:background .18s}
+.ovw:hover{background:rgba(255,255,255,.04)}
+.ovw.is-on{background:rgba(255,255,255,.07)}
+.ovw.is-on::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--ink)}
+.ovw .ag-g{width:24px;height:24px;border-radius:7px}
+.ovw .ag-g svg{width:13px;height:13px}
+.ovw b{font-size:12.5px;font-weight:600}
+.ovw-p{margin-left:auto;font:11px/1 var(--mono);color:var(--ink-3)}
+.ovw.is-on .ovw-p{color:var(--ink)}
+.agent{display:flex;gap:10px;width:100%;padding:10px;border-radius:9px;text-align:left;position:relative;transition:background .18s}
+.agent:hover{background:rgba(255,255,255,.04)}
+.agent.is-on{background:rgba(255,255,255,.07)}
+.agent.is-on::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:2px;border-radius:2px;background:var(--ink)}
+.agent+.agent{margin-top:2px}
+.ovw+.agent{margin-top:6px}
+.agent.s-running .ag-g,.agent.is-on .ag-g{color:var(--ink);border-color:var(--line-3)}
+.agent.s-error .ag-g{color:var(--red);border-color:var(--red-line)}
+.agent.s-done .ag-g{color:var(--green);border-color:rgba(76,214,136,.4)}
+.ag-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.ag-r{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ag-r b{font-size:12.5px;font-weight:600}
+.ag-s{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--sc);white-space:nowrap}
+.ag-s i{width:6px;height:6px;border-radius:50%;background:var(--sc);flex:none}
+.ag-err{font-style:normal;font-weight:600;font-size:10px;line-height:1;padding:2px 5px;border-radius:7px;background:var(--red-soft);color:var(--red)}
+.ag-t{font-size:11.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-t b{font:500 10.5px var(--mono);color:var(--ink-3);margin-right:6px}
+.agent.s-running .ag-t{color:var(--ink)}
+.agent.s-error .ag-t{color:var(--red)}
+.ag-bar{height:3px;border-radius:2px;background:rgba(255,255,255,.08);overflow:hidden;opacity:0;transition:opacity .3s}
+.agent.s-running .ag-bar,.agent.s-paused .ag-bar{opacity:1}
+.ag-bar i{display:block;height:100%;width:0;background:var(--amber);border-radius:2px}
+.agent.s-paused .ag-bar i{background:var(--ink-2)}
+.ag-meta{display:flex;justify-content:space-between;gap:8px;font:10.5px/1 var(--mono);color:var(--ink-4);white-space:nowrap}
+
+/* centre */
+.center{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;position:relative;
+  background:radial-gradient(120% 70% at 50% 0,rgba(255,255,255,.02),transparent 60%) var(--bg)}
+.ghead{flex:none;height:42px;display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;border-bottom:1px solid var(--line)}
+.ghead h2{font-size:12.5px;font-weight:600;white-space:nowrap}
+.ghead .sub{font:10.5px/1 var(--mono);color:var(--ink-3);white-space:nowrap}
+.ghead .sp{flex:1;min-width:0}
+.selchip{display:none}
+.chips{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.chips::-webkit-scrollbar{display:none}
+.chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:13px;border:1px solid var(--line-2);font-size:11.5px;color:var(--ink-2);
+  white-space:nowrap;flex:none;transition:background .2s,border-color .2s,color .2s}
+.chip b{font:500 10.5px var(--mono);color:var(--ink-3)}
+.chip .d{width:6px;height:6px;border-radius:50%;flex:none}
+.chip:hover{border-color:var(--line-3);color:var(--ink)}
+.chip[aria-pressed=true]{color:var(--ink);border-color:var(--line-3);background:rgba(255,255,255,.08)}
+.chip[aria-pressed=true] b{color:var(--ink-2)}
+.chip.focus{color:var(--amber);border-color:var(--amber-line);background:var(--amber-soft)}
+.chip .cg{width:12px;height:12px;flex:none}
+.chip .cx{width:11px;height:11px;flex:none;color:var(--ink-3)}
+.chip.focus:hover .cx{color:var(--amber)}
+.gwrap{position:relative;flex:1;min-height:0;overflow:hidden;container-type:inline-size}   /* lanes react to the graph's own width, not the window's */
+#graph{display:block;width:100%;height:100%;user-select:none}
+
+/* graph empty state */
+.g-empty{position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none}
+.g-empty:not(.show){display:none}
+.g-empty .box{pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:6px;max-width:300px;padding:22px 26px;border:1px dashed var(--line-2);border-radius:12px;
+  background:rgba(20,21,23,.88);text-align:center;animation:logIn .3s var(--ease)}
+.g-empty .box>svg{width:28px;height:28px;color:var(--ink-4);margin-bottom:4px}
+.g-empty h3{font-size:13px}
+.g-empty p{font-size:12px;color:var(--ink-3);line-height:1.5}
+.g-empty .btn{margin-top:8px}
+.gwrap.narrow .g-empty.show{position:sticky;top:14px;inset:auto;display:block;width:max-content;max-width:calc(100% - 28px);margin:14px auto}
+.gwrap.narrow .g-empty .box{padding:14px 18px}
+
+/* graph: lanes */
+#graph .lsep{stroke:var(--line);stroke-width:1;shape-rendering:crispEdges}
+.colhead{display:flex;align-items:center;gap:6px;height:100%;padding:0 6px;border-bottom:1px solid var(--line);position:relative;color:var(--ink-2);transition:opacity .3s}
+.colhead-wrap.is-dim .colhead{opacity:.42}
+.colhead .ch-g{width:14px;height:14px;color:var(--ink-3);flex:none}
+.colhead .ch-n{font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.colhead .ch-r{display:none;font-size:12px;font-weight:600;color:var(--ink);white-space:nowrap}
+.colhead .ch-s{margin-left:auto;font-size:10.5px;color:var(--sc);white-space:nowrap;flex:none}
+.colhead::after{content:"";position:absolute;left:6px;right:6px;bottom:-1px;height:2px;border-radius:1px;background:transparent;transition:background .35s}
+.colhead.s-running::after{background:var(--amber)}
+.colhead.s-error::after{background:var(--red)}
+.colhead.s-done::after{background:var(--green)}
+.colhead.s-paused::after{background:var(--ink-3)}
+@container (max-width:850px){.colhead .ch-s{display:none}.colhead .ch-n{margin-left:auto;margin-right:auto}.colhead::after{left:4px;right:4px}}
+.gwrap.narrow .colhead{justify-content:center;gap:4px;padding:0 2px}
+.gwrap.narrow .colhead .ch-n,.gwrap.narrow .colhead .ch-s{display:none}
+.gwrap.narrow .colhead .ch-r{display:block}
+
+/* graph: edges */
+.edge{fill:none;stroke:var(--line-2);stroke-width:1.5;transition:stroke .35s,opacity .3s,stroke-width .3s}
+.edge.e-done{stroke:rgba(255,255,255,.3)}
+.edge.e-live{stroke:rgba(255,255,255,.62);stroke-dasharray:3 7;animation:flow 1.1s linear infinite}
+.edge.e-dead{stroke:var(--red-line);stroke-dasharray:4 5}
+.edge.e-hot{stroke:var(--ink);stroke-width:1.8}
+.edge.is-far{opacity:.45}
+.edge.is-dim{opacity:.14}
+.pulse{fill:var(--amber-2)}
+
+/* graph: nodes */
+.node{cursor:pointer;outline:none}
+.nwrap,.nshake{transform-box:fill-box;transform-origin:50% 50%}
+.boot #graph .nwrap{opacity:0}
+#graph.in .nwrap{animation:nodeIn .55s var(--ease) both;animation-delay:calc(var(--i,0) * 42ms)}
+.node.s-running .nshake{animation:popIn .45s var(--ease)}
+.node.s-failed .nshake{animation:shake .5s ease}
+.node.s-done .nshake{animation:settle .4s var(--ease)}
+.node{transition:opacity .3s}
+.node.is-dim{opacity:.2}
+.node.is-far{opacity:.42}
+.node.is-dim:hover{opacity:.75}
+.tnode{position:relative;width:100%;height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 9px;border:1px solid var(--line-2);border-radius:8px;
+  background:var(--panel-2);overflow:hidden;font:12px/1.3 var(--sans);color:var(--ink);text-align:left;cursor:pointer;transition:border-color .3s,background .3s,box-shadow .2s}
+.node:not(.is-dim):hover .tnode{box-shadow:0 0 0 3px rgba(255,255,255,.09)}
+.node.is-sel .tnode{border-color:var(--ink);box-shadow:0 0 0 3px rgba(255,255,255,.16)}
+.node:focus-visible .tnode{box-shadow:0 0 0 3px rgba(244,185,66,.6)!important}
+.node.s-running .tnode{border-color:var(--amber-line);background:linear-gradient(180deg,rgba(244,185,66,.15),rgba(244,185,66,.05)) var(--panel-2)}
+.node.s-running:not(.is-paused) .tnode::after{content:"";position:absolute;inset:-1px;border-radius:8px;pointer-events:none;
+  box-shadow:0 0 0 1px rgba(244,185,66,.22),0 6px 20px -8px rgba(244,185,66,.7);animation:breathe 2.6s ease-in-out infinite}
+.node.s-running.is-paused .tnode{border-style:dashed;border-color:var(--line-3);background:var(--panel-2)}
+.node.s-done .tnode{border-color:var(--line);background:var(--panel)}
+.node.s-failed .tnode{border-color:var(--red-line);background:linear-gradient(180deg,rgba(255,100,100,.16),rgba(255,100,100,.05)) var(--panel-2)}
+.node.s-skipped .tnode{border-style:dashed;color:var(--ink-3)}
+.node.is-blocked .tnode{border-style:dashed;border-color:rgba(255,100,100,.42)}
+.tn-top{display:flex;align-items:center;gap:6px;height:14px}
+.tn-g{position:relative;width:14px;height:14px;flex:none;color:var(--ink-3)}
+.tn-g .g{position:absolute;inset:0;width:14px;height:14px;display:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tn-g .f,.sg .f{fill:currentColor;stroke:none}
+.tn-g .k,.sg .k{stroke:#0f1011;stroke-width:1.7}
+.tn-g .k2{stroke:currentColor;stroke-width:1.7}
+.node.s-queued .gq{display:block}
+.node.is-blocked .gq{display:none}
+.node.is-blocked .gb{display:block}
+.node.is-blocked .tn-g{color:var(--red)}
+.node.s-running .gr{display:block}
+.node.is-paused .gr{display:none}
+.node.is-paused .gp{display:block}
+.node.s-done .gd,.node.s-failed .gf,.node.s-skipped .gs{display:block}
+.node.s-running .tn-g{color:var(--amber)}
+.node.is-paused .tn-g{color:var(--ink-2)}
+.node.s-done .tn-g{color:var(--green)}
+.node.s-failed .tn-g{color:var(--red)}
+.node.s-skipped .tn-g{color:var(--ink-4)}
+.gr .arc,.sg.st-running .arc{stroke-dasharray:62 38;transform-origin:8px 8px;animation:spin 1s linear infinite}
+#graph.paused .gr .arc,#graph.paused .edge.e-live{animation-play-state:paused}
+.gd .k{stroke-dasharray:14;stroke-dashoffset:14;animation:draw .35s .08s var(--ease) forwards}
+.gf .k{animation:checkPop .3s var(--ease)}
+.gs .k,.gb .k{stroke:currentColor;stroke-width:1.6}
+.gb .f{fill:currentColor}
+.tn-id{font:500 10px/1 var(--mono);color:var(--ink-3);letter-spacing:.02em}
+.tn-att{font:700 9.5px/1 var(--mono);color:var(--amber);background:var(--amber-soft);padding:2px 4px;border-radius:4px}
+.tn-right{margin-left:auto;font:500 10px/1 var(--mono);color:var(--ink-3);white-space:nowrap}
+.node.s-running .tn-right{color:var(--amber)}
+.node.s-failed .tn-right,.node.is-blocked .tn-right{color:var(--red);font-family:var(--sans);font-weight:600}
+.tn-title{margin-top:4px;font-size:12px;line-height:1.3;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.node.s-skipped .tn-title{color:var(--ink-2);text-decoration:line-through;text-decoration-color:var(--ink-4)}
+.node.is-blocked .tn-title{color:var(--ink-2)}
+.tn-bar{position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--amber);display:none}
+.node.s-running .tn-bar,.node.s-failed .tn-bar,.node.s-done .tn-bar{display:block}
+.node.s-failed .tn-bar{background:var(--red)}
+.node.s-done .tn-bar{background:var(--green)}
+.node.is-paused .tn-bar{background:var(--ink-2)}
+.gwrap.narrow .tnode{padding:0 5px}
+.gwrap.narrow .tn-right,.gwrap.narrow .tn-top{gap:4px}
+.gwrap.narrow .tn-right{display:none}
+.gwrap.narrow.short .tn-right{display:inline}
+.gwrap.narrow.short .tn-title{display:block;white-space:nowrap;font-size:12px}
+.gwrap.narrow.short .tnode{padding:0 9px}
+.gwrap.narrow .tn-title{margin-top:3px;font-size:10.5px;line-height:1.25;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.gwrap.narrow .tn-att{display:none}
+
+/* ---------- stream (log / messages / timeline) ---------- */
+.stream{flex:none;height:min(var(--stream-h),var(--stream-cap,100vh));display:flex;flex-direction:column;border-top:1px solid var(--line);position:relative;min-height:38px;transition:height .25s var(--ease);background:var(--bg)}
+.stream.collapsed{height:38px}
+.stream.collapsed .st-body{display:none}
+body.dragging .stream{transition:none}
+body.dragging{cursor:row-resize;user-select:none}
+.st-grip{position:absolute;left:0;right:0;top:-4px;height:8px;cursor:row-resize;z-index:2}
+.st-head{flex:none;height:38px;display:flex;align-items:center;gap:4px;padding:0 8px 0 12px}
+.stabs{display:flex;gap:2px;flex:none}
+.stab{height:28px;padding:0 10px;border-radius:6px;font-size:12px;color:var(--ink-3);display:inline-flex;align-items:center;gap:6px;position:relative;transition:background .2s,color .2s;white-space:nowrap}
+.stab:hover{color:var(--ink)}
+.stab[aria-selected=true]{color:var(--ink);background:rgba(255,255,255,.07)}
+.stab b{font:500 10.5px var(--mono);color:var(--ink-3)}
+.stab .nd{position:absolute;top:5px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--amber)}   // "new" is a nudge, not an alarm
+.st-tool{flex:1;min-width:0;display:flex;justify-content:flex-end;align-items:center;gap:6px;padding-right:2px}
+.tag{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 4px 0 8px;border-radius:11px;background:rgba(255,255,255,.06);font-size:11px;color:var(--ink-2);white-space:nowrap}
+.tag .tg{width:12px;height:12px;color:var(--amber);flex:none}
+.tag button{width:16px;height:16px;border-radius:50%;display:grid;place-items:center;color:var(--ink-3)}
+.tag button:hover{background:rgba(255,255,255,.12);color:var(--ink)}
+.tag button svg{width:10px;height:10px}
+.linkbtn{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 9px;border-radius:11px;background:var(--amber-soft);color:var(--amber);font-size:11px;font-weight:600;white-space:nowrap;animation:logIn .25s var(--ease)}
+.linkbtn svg{width:11px;height:11px}
+.fold{width:26px;height:26px;border-radius:6px;display:grid;place-items:center;color:var(--ink-3)}
+.fold:hover{background:rgba(255,255,255,.07);color:var(--ink)}
+.fold svg{width:13px;height:13px}
+.st-body{flex:1;min-height:0;position:relative}
+.pane{position:absolute;inset:0;overflow:auto;display:none}
+.pane.on{display:block}
+
+/* log */
+.log{display:grid;grid-template-columns:66px 50px 34px minmax(0,1fr);grid-template-areas:"time agent task text";column-gap:10px;align-items:baseline;
+  padding:3px 14px 3px 10px;font-size:12px;line-height:1.5;border-left:2px solid transparent;animation:logIn .3s var(--ease)}
+.log time{grid-area:time;font:11px/1.5 var(--mono);color:var(--ink-4);font-variant-numeric:tabular-nums}
+.log .la{grid-area:agent;display:inline-flex;align-items:center;gap:5px;font-size:11px;color:var(--ink-3);white-space:nowrap;overflow:hidden}
+.log .la svg{width:11px;height:11px;flex:none}
+.log .lt{grid-area:task;font:500 10.5px/1.5 var(--mono);color:var(--ink-3)}
+.log .lx{grid-area:text;color:var(--ink-2);min-width:0;word-break:break-word}
+.log[data-act]{cursor:pointer}
+.log[data-act]:hover{background:rgba(255,255,255,.04)}
+.log.hl{background:rgba(255,255,255,.045);border-left-color:var(--ink-3)}
+.log.l-ok .lx{color:var(--green)}
+.log.l-warn .lx{color:var(--amber)}
+.log.l-error{background:rgba(255,100,100,.075);border-left-color:var(--red)}
+.log.l-error .lx{color:var(--red)}
+.log.l-sys .lx{color:var(--ink-3)}
+.log.l-sys time{color:var(--ink-3)}
+.log.live .lx{color:var(--ink-3)}
+.dots{display:inline-block;width:1.4em;text-align:left}
+.dots::after{content:"";display:inline-block;width:1.4em;text-align:left;animation:dots 1.2s steps(4) infinite}
+.tok{font:10.5px var(--mono);color:var(--ink-4);margin-left:10px;font-style:normal;white-space:nowrap}
+.pane-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:30px 16px;text-align:center;color:var(--ink-3);font-size:12px;line-height:1.5}
+.pane-empty svg{width:28px;height:28px;color:var(--ink-4);margin-bottom:4px}
+.pane-empty b{color:var(--ink-2);font-size:12.5px}
+
+/* messages */
+.msgs{padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.msg{border:1px solid var(--line);border-radius:10px;padding:9px 12px 10px;background:var(--panel);animation:logIn .4s var(--ease)}
+.msg.m-error{border-color:rgba(255,100,100,.35);background:linear-gradient(180deg,rgba(255,100,100,.08),transparent 70%) var(--panel)}
+.msg.m-ok{border-color:rgba(76,214,136,.28)}
+.msg.m-warn{border-color:rgba(244,185,66,.3)}
+.msg.hl{border-color:var(--line-3)}
+.msg header{display:flex;align-items:center;gap:6px;font-size:11.5px;flex-wrap:wrap}
+.msg header svg{width:13px;height:13px;color:var(--ink-3)}
+.msg header b{font-weight:600}
+.msg .to{color:var(--ink-3)}
+.msg .arr{color:var(--ink-4)}
+.msg time{margin-left:auto;font:10.5px/1 var(--mono);color:var(--ink-4)}
+.msg p{margin-top:5px;font-size:12.5px;line-height:1.55;color:var(--ink);word-break:break-word}
+.msg.m-error p{color:#ffb8b8}
+.msg.m-ok p{color:#b6ebcf}
+.msg.m-warn p{color:#f3d79a}
+.link{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;margin-left:8px;border-radius:6px;font:500 10.5px/1 var(--mono);color:var(--ink-2);background:rgba(255,255,255,.06);vertical-align:middle;transition:background .2s,color .2s}
+.link:hover{color:var(--ink);background:rgba(255,255,255,.1)}
+.link .sg{width:12px;height:12px}
+
+/* timeline */
+.tl{position:relative;padding:6px 0 8px}
+.tl-grid{display:grid}
+.tl-c{position:sticky;left:0;z-index:4;background:var(--bg)}
+.tl-axis{position:relative;height:18px;border-bottom:1px solid var(--line)}
+.tick{position:absolute;top:2px;transform:translateX(-50%);font:10px/1 var(--mono);color:var(--ink-4);white-space:nowrap}
+.tick:first-child{transform:none}
+.tl-ev{position:relative;height:20px}
+.ev{position:absolute;top:3px;width:14px;height:14px;transform:translateX(-50%);display:grid;place-items:center;color:var(--ink-3);background:var(--bg);border-radius:50%}
+.ev svg{width:11px;height:11px}
+.ev.fail{color:var(--red)}.ev.ok{color:var(--green)}.ev.pause,.ev.retry{color:var(--amber)}.ev.run{color:var(--ink-2)}
+.tl-lab{position:sticky;left:0;z-index:4;background:var(--bg);display:flex;align-items:center;gap:6px;height:26px;padding-left:14px;font-size:11.5px;color:var(--ink-2);white-space:nowrap;border-bottom:1px solid var(--line)}
+.tl-lab svg{width:12px;height:12px;color:var(--ink-3);flex:none}
+.tl-lab.is-focus{color:var(--ink)}
+.tl-lab.is-focus svg{color:var(--amber)}
+.tl-trk{position:relative;height:26px;border-bottom:1px solid var(--line)}
+.tl-row{display:contents}
+.tl-row:last-of-type .tl-trk,.tl-row:last-of-type .tl-lab{border-bottom:0}
+.tseg{position:absolute;top:4px;height:18px;min-width:4px;border-radius:4px;padding:0 5px;display:flex;align-items:center;overflow:hidden;
+  font:10px/1 var(--mono);color:var(--ink-2);background:rgba(255,255,255,.17);white-space:nowrap;transition:background .2s,filter .2s}
+.tseg:hover{filter:brightness(1.35)}
+.tseg.ts-running{background:var(--amber);color:#191307;font-weight:700}
+.tseg.ts-paused{background:var(--amber-soft);color:var(--amber);box-shadow:inset 0 0 0 1px var(--amber-line)}
+.tseg.ts-failed{background:var(--red);color:#1a0b0b;font-weight:700}
+.tseg.ts-skip{background:transparent;box-shadow:inset 0 0 0 1px var(--line-3);color:var(--ink-3)}
+.tseg.is-sel{outline:1.5px solid var(--ink);outline-offset:1px;z-index:1}
+.tl-ov{position:absolute;top:24px;bottom:8px;pointer-events:none}
+.band{position:absolute;top:0;bottom:0;background:repeating-linear-gradient(135deg,rgba(255,100,100,.13) 0 5px,transparent 5px 10px);border-left:1px solid rgba(255,100,100,.5)}
+.band.pau{background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 5px,transparent 5px 10px);border-left-color:var(--line-3)}
+.tl-ann{position:relative;height:20px;z-index:2}      /* labels for the bands, in a row of their own */
+.tchip{position:absolute;top:3px;height:14px;padding:0 5px;border-radius:4px;background:var(--panel-2);border:1px solid rgba(255,100,100,.35);color:var(--red);font:9.5px/12px var(--mono);white-space:nowrap}
+.tchip.pau{border-color:var(--line-2);color:var(--ink-2)}
+.now{position:absolute;top:-4px;bottom:0;width:1px;background:var(--amber);box-shadow:0 0 8px rgba(244,185,66,.75)}
+.now.off{display:none}
+.now::before{content:"";position:absolute;top:-1px;left:-2.5px;width:6px;height:6px;border-radius:50%;background:var(--amber)}
+.tl-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:5px 12px;border-radius:12px;background:var(--panel-2);border:1px solid var(--line);
+  font-size:11.5px;color:var(--ink-3);white-space:nowrap;pointer-events:none;animation:logIn .4s var(--ease)}
+@media (max-width:520px){.tl-hint{white-space:normal;text-align:center;max-width:70%}}
+
+/* ---------- inspector ---------- */
+.insp{position:relative;width:336px;flex:none;display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--panel)}
+.insp-grip{display:none}
+.insp-head{flex:none;height:42px;display:flex;align-items:center;gap:8px;padding:0 10px 0 8px;border-bottom:1px solid var(--line)}
+.ibk{display:inline-flex;align-items:center;gap:3px;height:26px;padding:0 8px 0 5px;border-radius:6px;font-size:12px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.ibk svg{width:13px;height:13px}
+.ibk:hover{background:rgba(255,255,255,.06);color:var(--ink)}
+.ih-k{margin-left:auto;font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+.insp-x{display:none;width:26px;height:26px;border-radius:6px;place-items:center;color:var(--ink-3);flex:none}
+.insp-x:hover{background:rgba(255,255,255,.08);color:var(--ink)}
+.insp-x svg{width:14px;height:14px}
+.insp-body{flex:1;min-height:0;overflow:auto;padding:14px}
+.ib{display:flex;flex-direction:column;gap:16px}
+.hero,.mb,.incident,.done,.start,.sec{display:flex;flex-direction:column;gap:10px}
+.sec{gap:8px}
+.hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.big{font:600 30px/1.15 var(--mono);letter-spacing:-.02em;margin-top:5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big b{font-weight:600}
+.big small{font-size:12px;font-weight:500;color:var(--ink-3);letter-spacing:0;margin-left:8px}
+.hero-r{display:flex;flex-direction:column;align-items:flex-end;gap:7px;padding-top:3px}
+.pmeta{font:10.5px/1.5 var(--mono);color:var(--ink-3)}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 9px;border-radius:12px;border:1px solid var(--sc-line);background:var(--sc-soft);color:var(--sc);font-size:11.5px;font-weight:600;white-space:nowrap;flex:none}
+.pill i{width:6px;height:6px;border-radius:50%;background:var(--sc)}
+.bar{height:6px;border-radius:3px;background:var(--panel-3);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--amber);border-radius:3px;transition:width .4s var(--ease)}
+.bar i.s-done{background:var(--green)}.bar i.s-idle,.bar i.s-paused{background:var(--ink-3)}.bar i.s-failed{background:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:4px}
+.lg{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 8px 0 7px;border-radius:12px;border:1px solid transparent;font-size:11.5px;color:var(--ink-2);transition:background .2s,border-color .2s,color .2s}
+.lg .d{width:6px;height:6px;border-radius:50%}
+.lg b{font:600 11px var(--mono);color:var(--ink)}
+.lg:hover{border-color:var(--line-2);color:var(--ink)}
+.lg[aria-pressed=true]{border-color:var(--line-3);background:rgba(255,255,255,.06);color:var(--ink)}
+.mb h3{font-size:15px;line-height:1.3}
+.mb p{font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+.incident{border:1px solid rgba(255,100,100,.32);border-radius:10px;padding:12px;background:linear-gradient(180deg,rgba(255,100,100,.1),rgba(255,100,100,.02))}
+.inc-h{display:flex;align-items:center;gap:8px;color:var(--red);font-size:12.5px;font-weight:600}
+.inc-h svg{width:14px;height:14px;flex:none}
+.inc-t{font:500 12px/1.5 var(--mono);color:var(--ink);background:rgba(0,0,0,.28);border-radius:6px;padding:8px 10px;word-break:break-word}
+.inc-d{font-size:12px;line-height:1.55;color:var(--ink-2)}
+.inc-a{display:flex;gap:8px;flex-wrap:wrap}
+.done{border:1px solid rgba(76,214,136,.32);border-radius:10px;padding:12px;background:linear-gradient(180deg,rgba(76,214,136,.1),rgba(76,214,136,.02));animation:logIn .4s var(--ease)}
+.dc-h{display:flex;align-items:center;gap:8px;color:var(--green);font-size:12.5px;font-weight:600}
+.dc-h svg{width:14px;height:14px}
+.dc-g{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px}
+.dc-g div{display:flex;flex-direction:column;gap:3px}
+.dc-g span{font-size:10.5px;color:var(--ink-3)}
+.dc-g b{font:500 13px/1.2 var(--mono)}
+.start{border:1px dashed var(--line-2);border-radius:10px;padding:12px}
+.start h3{font-size:13px}
+.start p{font-size:12px;line-height:1.55;color:var(--ink-2)}
+.sec h4{font:500 10.5px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);display:flex;justify-content:space-between;align-items:center}
+.sec h4 span{letter-spacing:0;color:var(--ink-4)}
+.arow{display:flex;align-items:center;gap:9px;width:100%;height:40px;padding:0 8px;border-radius:7px;text-align:left;transition:background .15s}
+.arow:hover{background:rgba(255,255,255,.05)}
+.arow.is-on{background:rgba(255,255,255,.07)}
+.arow .ag-g{width:26px;height:26px;border-radius:7px}
+.arow .ag-g svg{width:14px;height:14px}
+.arow b{flex:1;min-width:0;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arow .as{font-size:11px;color:var(--sc);white-space:nowrap}
+.arow .am{font:10.5px/1 var(--mono);color:var(--ink-4);white-space:nowrap;min-width:54px;text-align:right}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;font-size:12px}
+.kv dt{color:var(--ink-3)}
+.kv dd{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink)}
+.sg{width:14px;height:14px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;color:var(--ink-3)}
+.sg.st-running{color:var(--amber)}.sg.st-failed,.sg.st-blocked{color:var(--red)}.sg.st-done{color:var(--green)}.sg.st-skipped{color:var(--ink-4)}.sg.st-paused{color:var(--ink-2)}
+.sg-lg{width:22px;height:22px;margin-top:2px;stroke-width:1.4}
+.sg-lg .k{stroke-width:1.9}
+.t-head{display:flex;align-items:flex-start;gap:10px}
+.th-m{flex:1;min-width:0}
+.th-k{font:10.5px/1 var(--mono);color:var(--ink-3);letter-spacing:.04em}
+.t-head h3{font-size:16px;line-height:1.25;margin-top:4px}
+.t-prog{display:flex;flex-direction:column;gap:7px}
+.tp-r{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-3)}
+.tp-r b{color:var(--ink);font-weight:600;font-family:var(--mono)}
+.t-prog .bar i.s-failed{background:var(--red)}
+.t-prog .bar i.s-paused{background:var(--ink-2)}
+.t-desc{font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+.trow{position:relative;display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border-radius:7px;text-align:left;transition:background .15s}
+.trow:hover{background:rgba(255,255,255,.05)}
+.trow.is-sel{background:rgba(255,255,255,.07)}
+.tr-id{font:500 10.5px var(--mono);color:var(--ink-3);flex:none}
+.tr-t{flex:1;min-width:0;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-r{font:500 11px/1 var(--mono);color:var(--ink-3);white-space:nowrap;flex:none}
+.trow.s-running .tr-r{color:var(--amber)}
+.trow.s-failed .tr-r,.trow.is-blocked .tr-r{color:var(--red);font-family:var(--sans);font-weight:600}
+.tr-bar{position:absolute;left:8px;right:8px;bottom:3px;height:2px;border-radius:1px;background:var(--amber);display:none}
+.trow.s-running .tr-bar{display:block}
+.steps{display:flex;flex-direction:column}
+.st-div{font:500 10.5px/1 var(--mono);color:var(--ink-3);padding:8px 0 4px;display:flex;justify-content:space-between;gap:8px}
+.st-div b{font-weight:500;color:var(--ink-2)}
+.st-div b.bad{color:var(--red)}.st-div b.ok{color:var(--green)}.st-div b.run{color:var(--amber)}
+.steps .log{grid-template-columns:60px minmax(0,1fr);grid-template-areas:"time text";padding:2px 0 2px 8px;font-size:12px}
+.empty-s{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border:1px dashed var(--line-2);border-radius:7px;font-size:12px;color:var(--ink-3)}
+.empty-s svg{width:14px;height:14px;flex:none}
+.a-head{display:flex;align-items:flex-start;gap:10px}
+.ah-g{width:34px;height:34px;flex:none;border-radius:9px;border:1px solid var(--line-2);background:var(--panel-2);padding:7px;color:var(--ink)}
+.a-head>div{flex:1;min-width:0}
+.a-head h3{font-size:16px;line-height:1.25}
+.a-head .sub{font:10.5px/1 var(--mono);color:var(--ink-3);margin-top:5px}
+.setrow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:38px;font-size:12.5px}
+.setrow>span{display:flex;flex-direction:column;gap:3px}
+.setrow small{font-size:11px;color:var(--ink-3)}
+.sw{position:relative;flex:none;width:36px;height:20px;border-radius:10px;border:1px solid var(--line-2);background:var(--panel-3);transition:background .25s,border-color .25s}
+.sw i{position:absolute;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:var(--ink-3);transition:left .25s var(--ease),background .25s}
+.sw[aria-checked=true]{background:var(--amber-soft);border-color:var(--amber-line)}
+.sw[aria-checked=true] i{left:19px;background:var(--amber)}
+.sw:disabled{opacity:.45}
+
+/* ---------- mobile tab bar / sheet / scrim ---------- */
+.tabbar{display:none;flex:none;height:calc(var(--tabbar) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line);z-index:50}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:10.5px;color:var(--ink-3);position:relative;transition:color .2s}
+.tabbar button svg{width:18px;height:18px}
+.tabbar button[aria-selected=true]{color:var(--ink)}
+.tabbar .nd{position:absolute;top:7px;left:calc(50% + 9px);width:7px;height:7px;border-radius:50%;background:var(--red);border:2px solid var(--panel)}
+.scrim{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .3s}
+body.m.sheet .scrim{opacity:1;pointer-events:auto}
+
+/* ---------- toasts ---------- */
+.toasts{position:fixed;right:16px;bottom:16px;z-index:60;width:min(340px,calc(100vw - 32px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{pointer-events:auto;position:relative;overflow:hidden;display:flex;align-items:flex-start;gap:10px;padding:10px 10px 11px 12px;border-radius:10px;background:var(--panel-3);
+  border:1px solid var(--line-2);box-shadow:0 16px 40px -12px rgba(0,0,0,.7);font-size:12.5px;animation:toastIn .35s var(--ease)}
+.toast.out{animation:toastOut .25s ease forwards}
+.toast>svg{width:15px;height:15px;flex:none;margin-top:2px}
+.toast.t-error{border-color:rgba(255,100,100,.4);--tb:var(--red)}.toast.t-error>svg{color:var(--red)}
+.toast.t-ok{border-color:rgba(76,214,136,.4);--tb:var(--green)}.toast.t-ok>svg{color:var(--green)}
+.toast.t-info{--tb:var(--amber)}.toast.t-info>svg{color:var(--amber)}
+.toast .tx{flex:1;min-width:0}
+.toast .tx b{display:block;font-weight:600}
+.toast .tx span{display:block;color:var(--ink-2);font-size:12px;line-height:1.45;margin-top:2px}
+.toast .tact{flex:none;color:var(--amber);font-weight:600;font-size:12px;padding:2px 6px;border-radius:5px}
+.toast .tact:hover{background:var(--amber-soft)}
+.toast .tx2{flex:none;width:20px;height:20px;border-radius:5px;display:grid;place-items:center;color:var(--ink-4)}
+.toast .tx2:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.toast .tx2 svg{width:12px;height:12px}
+.toast .tbar{position:absolute;left:0;bottom:0;height:2px;width:100%;background:var(--tb);transform-origin:left;animation:tbar linear forwards}
+
+/* ---------- boot skeleton ---------- */
+/* While the plan is loading every region shows a shimmer in the exact shape of what will fill it — including the header controls. */
+.boot .rail-body,.boot .insp-body,.boot .st-body,.boot #gsub,.boot .strip>*,.boot .pnum>*,.boot .chips>*,.boot #controls>*{visibility:hidden}
+.boot .rail-body,.boot .insp-body,.boot .st-body,.boot .controls,.boot .pnum,.boot .strip,.boot .chips{position:relative}
+.boot .rail-body::after,.boot .insp-body::after,.boot .st-body::after,.boot .gwrap::after,.boot .controls::after,.boot .pnum::after,.boot .strip::after,.boot .chips::after{content:"";position:absolute;visibility:visible;pointer-events:none;
+  background:linear-gradient(100deg,rgba(255,255,255,.035) 20%,rgba(255,255,255,.085) 40%,rgba(255,255,255,.035) 60%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+.boot .rail-body::after,.boot .insp-body::after,.boot .st-body::after,.boot .gwrap::after{inset:10px;border-radius:12px}
+.boot .controls::after{inset:4px 0;border-radius:8px}
+.boot .pnum::after{inset:3px 0;border-radius:6px}
+.boot .strip::after{inset:1px 0;border-radius:4px}
+.boot .chips::after{inset:0;border-radius:13px}
+.boot #graph .lanes,.boot #graph .edges{opacity:0}           /* nothing of the graph shows through the skeleton … */
+#graph.in .lanes,#graph.in .edges{animation:fadeIn .6s var(--ease) both}   /* … lanes and edges fade in with the nodes */
+.boot .gwrap::before{content:"正在载入运行计划…";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:11.5px/1 var(--mono);letter-spacing:.08em;color:var(--ink-3);z-index:2}
+
+@media (max-width:1300px){.rail{width:204px}.insp{width:312px}}
+
+/* ---------- mobile & tablet: one column, three views, detail as a sheet ---------- */
+/* Phone header — a fixed three-row grid, so no state can ever push anything off screen:
+     identity + state · progress + mission clock · (speed … actions). */
+body.m .hdr{display:grid;height:auto;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"brand brand state" "progress progress met" "speed . controls";gap:10px;padding:8px 12px 10px}
+body.m .brand{grid-area:brand;min-width:0}
+body.m .brand b{overflow:hidden;text-overflow:ellipsis}      /* gives way with an ellipsis instead of pushing the state chip out */
+body.m .state{grid-area:state;justify-self:end}
+body.m .met{grid-area:met;justify-self:end}
+body.m .progress{grid-area:progress;min-width:0}
+body.m .speed{grid-area:speed}
+body.m .controls{grid-area:controls;justify-self:end}
+body.m .mission,body.m .hsep{display:none}
+body.m .speed .micro{display:none}
+body.m .pnum span{display:none}
+body.m .pnum b{font-size:14px}
+@media (max-width:360px){                  /* small phones: tighter controls so the speed switch and up to three actions still share a row */
+  body.m .hdr{gap:9px 8px}
+  body.m .btn{height:30px;padding:0 9px;font-size:12px}
+  body.m .btn.icon{width:30px}
+  body.m .segctl button{min-width:29px;padding:0 5px}
+  body.m .brand b{font-size:11.5px;letter-spacing:.1em}
+}
+@media (max-width:340px){                  /* the very narrowest screens: the banner right below carries the same retry */
+  body.m .controls [data-key="retry"]{display:none}
+}
+@media (max-height:500px) and (min-width:600px){   /* landscape phones: two rows and a slimmer tab bar — the graph needs the height */
+  :root{--tabbar:44px}
+  body.m .hdr{grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-areas:"brand brand brand state" "progress met speed controls";gap:8px 10px;padding:6px 12px 8px}
+  body.m .banner.show .b-sub{order:0;flex:1 1 0;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:0}   /* one line: the summary takes the space that is left (.show keeps this above the base rule) */
+  body.m .banner.show .b-sp{display:none}
+  body.m .tabbar button{gap:2px}
+}
+body.m .rail{display:none;width:auto;border-right:0;flex:1}
+body.m[data-mtab=agents] .rail{display:flex}
+body.m[data-mtab=agents] .center{display:none}
+body.m .ghead .sub{display:none}
+body.m .gwrap{overflow:auto;overscroll-behavior:contain}
+body.m[data-mtab=graph] .stream{display:none}
+body.m[data-mtab=activity] .ghead,body.m[data-mtab=activity] .gwrap{display:none}
+body.m[data-mtab=activity] .stream{display:flex;height:auto;flex:1;min-height:0;border-top:0}
+body.m .st-grip,body.m .fold{display:none}
+body.m .selchip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:13px;border:1px solid var(--line-3);background:rgba(255,255,255,.06);
+  font-size:11.5px;font-weight:600;color:var(--ink);white-space:nowrap;max-width:42vw;flex:none}
+body.m .selchip span{overflow:hidden;text-overflow:ellipsis}
+body.m .selchip .sg{width:12px;height:12px}
+body.m .tabbar{display:flex}
+body.m .insp{position:fixed;left:0;right:0;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom));width:auto;z-index:40;
+  max-height:calc(100dvh - var(--tabbar) - env(safe-area-inset-bottom) - 64px);border:1px solid var(--line-2);border-radius:14px;
+  background:var(--panel-2);transform:translateY(calc(100% + 16px));transition:transform .34s var(--ease);box-shadow:0 -24px 60px rgba(0,0,0,.6)}
+body.m.sheet .insp{transform:none}
+body.m .insp-grip{display:block;flex:none;width:36px;height:4px;border-radius:2px;background:var(--line-3);margin:8px auto 2px}
+body.m .insp-x{display:grid}
+body.m .ih-k{margin-left:0}
+body.m .banner{height:auto;min-height:44px;padding:7px 6px 9px 12px;gap:4px 8px;flex-wrap:wrap}
+body.m .banner .b-sub{order:5;flex:1 1 100%;white-space:normal;font-size:11.5px;line-height:1.4;padding-top:3px}
+body.m .banner .b-link{display:none}
+body.m .toasts{left:12px;right:12px;width:auto;bottom:calc(var(--tabbar) + env(safe-area-inset-bottom) + 12px)}
+body.m .log{grid-template-columns:auto auto minmax(0,1fr);grid-template-areas:"time agent task" "text text text";row-gap:1px;padding-left:10px;padding-right:12px}
+body.m .log .lt{text-align:right}
+body.m .rail-body{padding:10px 12px}
+body.m .tseg{font-size:9px;padding:0 3px}             /* 7.5 px per second: labels have to earn their space */
+
+/* ---------- motion ---------- */
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(244,185,66,.55)}70%{box-shadow:0 0 0 7px rgba(244,185,66,0)}100%{box-shadow:0 0 0 0 rgba(244,185,66,0)}}
+@keyframes blink{50%{opacity:.25}}
+@keyframes flow{to{stroke-dashoffset:-10}}
+@keyframes breathe{0%,100%{opacity:.5}50%{opacity:1}}
+@keyframes nodeIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{transform:scale(.94);opacity:.55}to{transform:none;opacity:1}}
+@keyframes settle{0%{transform:scale(1)}45%{transform:scale(1.035)}100%{transform:scale(1)}}
+@keyframes shake{0%,100%{transform:none}20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes checkPop{0%{transform:scale(.4)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes logIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes bannerIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes toastOut{to{opacity:0;transform:translateY(6px)}}
+@keyframes tbar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-delay:0ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  .dots::after{content:"…"}
+}
+</style>
+</head>
+<body class="boot" data-mtab="graph">
+<div class="sr" id="sr" role="status" aria-live="polite"></div>
+
+<header class="hdr">
+  <div class="hdr-a">
+    <div class="brand"><b>Mission Control</b></div>
+    <div class="hsep"></div>
+    <div class="mission"><b>Atlas · 团队工作区</b><span>RUN-8F3C · 迭代 24</span></div>
+    <div class="state s-idle" id="state"><i></i><span>待启动</span></div>
+    <div class="met" title="任务已执行时间">T+<b data-live="met:0">00:00.0</b></div>
+  </div>
+  <div class="hdr-b">
+    <div class="progress"><div class="strip" id="strip" aria-label="各任务进度"></div><div class="pnum" id="pnum"></div></div>
+    <div class="speed"><span class="micro">速度</span><div class="segctl" role="group" aria-label="模拟速度">
+      <button data-act="speed" data-v="1" aria-pressed="true" title="模拟速度 1×">1×</button><button data-act="speed" data-v="2" aria-pressed="false" title="模拟速度 2×">2×</button><button data-act="speed" data-v="4" aria-pressed="false" title="模拟速度 4×">4×</button>
+    </div></div>
+    <div class="controls" id="controls"></div>
+  </div>
+</header>
+
+<div class="banner" id="banner" role="alert"></div>
+
+<main class="wb">
+  <nav class="rail" id="rail" aria-label="Agents"></nav>
+  <section class="center">
+    <div class="ghead">
+      <h2>任务编排</h2><span class="sub" id="gsub"></span>
+      <button class="selchip" id="selchip" data-act="reopen" title="查看任务详情"></button>
+      <span class="sp"></span>
+      <div class="chips" id="chips" role="group" aria-label="按状态筛选任务"></div>
+    </div>
+    <div class="gwrap" id="gwrap">
+      <div class="g-empty" id="gempty"></div>
+      <svg id="graph" xmlns="http://www.w3.org/2000/svg" role="group" aria-label="任务依赖图：自上而下按阶段排列，每一列是一个 Agent"></svg>
+    </div>
+    <div class="stream" id="stream">
+      <i class="st-grip" id="stGrip" aria-hidden="true" title="拖动调整高度"></i>
+      <div class="st-head" id="stHead"></div>
+      <div class="st-body" id="stBody"></div>
+    </div>
+  </section>
+  <aside class="insp" id="insp" aria-label="详情"></aside>
+</main>
+
+<nav class="tabbar" id="tabbar" aria-label="视图">
+  <button data-act="mtab" data-mtab="graph" aria-selected="true"><span>编排</span><i class="nd" hidden></i></button>
+  <button data-act="mtab" data-mtab="agents" aria-selected="false"><span>Agent</span><i class="nd" hidden></i></button>
+  <button data-act="mtab" data-mtab="activity" aria-selected="false"><span>动态</span><i class="nd" hidden></i></button>
+</nav>
+<div class="scrim" data-act="sheet-close" aria-hidden="true"></div>
+<div class="toasts" id="toasts"></div>
+<noscript><p style="padding:24px;color:#a9abb1">此页面需要启用 JavaScript 才能运行。</p></noscript>
+
+<script>
+(() => {
+'use strict';
+
+/* ═════════════════════════ utils ═════════════════════════ */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const MQ = matchMedia('(max-width: 1179px)');
+const SVGNS = 'http://www.w3.org/2000/svg';
+const NARROW_W = 560, NARROW_H = 300;        // graph container narrower — or shorter — than this → scrollable tile layout
+const p2 = n => String(n).padStart(2, '0');
+const r1 = n => Math.round(n * 10) / 10;
+const tenths = t => Math.floor(Math.max(0, t || 0) * 10 + 1e-6);   // one rounding rule for every duration on screen
+function fmtMET(t) {                        // 00:25.0  (h:mm:ss.d beyond an hour)
+  const d = tenths(t), s = Math.floor(d / 10), h = Math.floor(s / 3600);
+  return (h ? h + ':' : '') + p2(Math.floor(s / 60) % 60) + ':' + p2(s % 60) + '.' + d % 10;
+}
+function fmtDur(t) { t = Math.max(0, t || 0); return t < 60 ? (tenths(t) / 10).toFixed(1) + 's' : Math.floor(t / 60) + 'm' + p2(Math.floor(t % 60)) + 's'; }
+function fmtTok(n) { n = Math.round(n); return n >= 10000 ? (n / 1000).toFixed(1) + 'k' : String(n); }
+const fmtInt = n => Math.round(n).toLocaleString('en-US');
+const pctOf = k => Math.round(k.progress * 100) + '%';
+const barW = p => (p * 100).toFixed(1) + '%';
+const st = o => Object.keys(o).map(k => k + ':' + o[k]).join(';');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ═════════════════════════ icons ═════════════════════════ */
+const ICO = {
+  play: '<path d="M7.5 5.2v13.6L18.6 12z" fill="currentColor" stroke="none"/>',
+  pause: '<path d="M8.2 5.8v12.4M15.8 5.8v12.4" stroke-width="2.6"/>',
+  retry: '<path d="M4.6 12a7.4 7.4 0 1 0 2.3-5.3"/><path d="M4.6 4.6v4.8h4.8"/>',
+  reset: '<path d="M6 5v14" stroke-width="2.4"/><path d="M19 5.8 9.5 12l9.5 6.2z" fill="currentColor" stroke="none"/>',
+  x: '<path d="M6 6l12 12M18 6 6 18"/>',
+  down: '<path d="M6 9.5l6 6 6-6"/>',
+  up: '<path d="M6 14.5l6-6 6 6"/>',
+  left: '<path d="M14.5 6 8.5 12l6 6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  alert: '<path d="M12 4.2 2.9 19.4h18.2z" stroke-linejoin="round"/><path d="M12 10v4.3M12 17.3v.2"/>',
+  graph: '<circle cx="6.5" cy="6" r="2.2"/><circle cx="17.5" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.4 7.9 10.9 16M16.6 7.9 13.1 16"/>',
+  users: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.6 19c.6-3.2 2.8-5 5.4-5s4.8 1.8 5.4 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M16.2 14.3c2.2.3 3.7 1.8 4.2 4.2"/>',
+  pulse: '<path d="M3 12h4l2.5-6 4 12 2.5-6H21"/>',
+  empty: '<circle cx="12" cy="12" r="8.5" stroke-dasharray="3 3"/><path d="M9 12.2l2 2 4-4.2"/>',
+  flag: '<path d="M6 21V4"/><path d="M6 4.5h11l-2.4 3.6L17 11.7H6"/>',
+};
+const icon = (n, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICO[n]}</svg>`;
+const GLY = {
+  brand: '<circle cx="12" cy="12" r="2.9" fill="currentColor" stroke="none"/><ellipse cx="12" cy="12" rx="9.6" ry="4.2" transform="rotate(-30 12 12)"/><circle cx="19.6" cy="7.9" r="1.6" fill="currentColor" stroke="none"/>',
+  overview: '<circle cx="6" cy="6" r="2.1"/><circle cx="18" cy="6" r="2.1"/><circle cx="12" cy="18" r="2.1"/><path d="M6.9 7.8 11 16.2M17.1 7.8 13 16.2M8.1 6h7.8"/>',
+  planner: '<circle cx="12" cy="5" r="2.3"/><circle cx="6" cy="18.5" r="2.3"/><circle cx="18" cy="18.5" r="2.3"/><path d="M12 7.3V12m0 0H6v4.2m6-4.2h6v4.2"/>',
+  researcher: '<circle cx="10.5" cy="10.5" r="6.2"/><path d="M15.1 15.1 20 20"/><circle cx="12.6" cy="8.4" r="1.5" fill="currentColor" stroke="none"/>',
+  designer: '<path d="M12 3.2 19 10l-7 10.8L5 10z"/><path d="M5.2 10h13.6"/><circle cx="12" cy="6.6" r="1" fill="currentColor" stroke="none"/>',
+  developer: '<path d="M8.6 7.2 4.2 12l4.4 4.8M15.4 7.2 19.8 12l-4.4 4.8"/><path d="M13.6 5.2l-3.2 13.6"/>',
+  reviewer: '<path d="M12 3.4 19 6v6.2c0 4.5-2.9 7.5-7 8.8-4.1-1.3-7-4.3-7-8.8V6z"/><path d="M8.9 12.2l2.1 2.1 4.1-4.4"/>',
+};
+const glyph = (n, c = '') => `<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${GLY[n]}</svg>`;
+const SHAPE = {                    // 16×16 status marks, drawn in one shared stroke language
+  q: '<circle cx="8" cy="8" r="4.7"/>',
+  r: '<circle class="arc" cx="8" cy="8" r="5.6"/>',
+  p: '<path class="k2" d="M6.1 4.9v6.2M9.9 4.9v6.2"/>',
+  d: '<circle class="f" cx="8" cy="8" r="7.2"/><path class="k" d="M4.9 8.2l2.1 2.1 4-4.4"/>',
+  f: '<circle class="f" cx="8" cy="8" r="7.2"/><path class="k" d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/>',
+  s: '<circle cx="8" cy="8" r="6.4"/><path class="k2" d="M5.3 8h5.4"/>',
+  b: '<circle class="f" cx="8" cy="8" r="7.2"/><path class="k" d="M8 4.6v4M8 11.3v.2"/>',
+};
+const svg16 = (cls, inner) => `<svg class="${cls}" viewBox="0 0 16 16" aria-hidden="true">${inner}</svg>`;
+
+/* ═════════════════════════ mission data ═════════════════════════ */
+const AGENTS = [
+  { id: 'planner', name: 'Planner', role: '规划', glyph: 'planner', desc: '拆解目标、编排任务图，把控范围与发布节奏。' },
+  { id: 'researcher', name: 'Researcher', role: '研究', glyph: 'researcher', desc: '调研竞品与用户，产出可验证、可追溯的洞察。' },
+  { id: 'designer', name: 'Designer', role: '设计', glyph: 'designer', desc: '定义信息架构与关键流程，交付高保真原型。' },
+  { id: 'developer', name: 'Developer', role: '开发', glyph: 'developer', desc: '负责技术方案、数据模型与功能实现。' },
+  { id: 'reviewer', name: 'Reviewer', role: '评审', glyph: 'reviewer', desc: '对照验收标准评审设计与代码，守住发布质量。' },
+];
+const AGENT_BY = {};
+AGENTS.forEach((a, i) => { a.idx = i; AGENT_BY[a.id] = a; });
+const RUN_ID = 'RUN-8F3C';
+const MISSION = { name: 'Atlas · 团队工作区', brief: '为 Atlas 加入「团队工作区」：用户可以在多个工作区之间切换，并邀请成员加入。', meta: 'RUN-8F3C · 迭代 24' };
+
+/* A task is: who runs it, what must be finished first, how long it takes, and the steps it logs on the way.
+   `dur` and step positions are in simulated seconds; one Agent runs one task at a time. */
+const TASK_DEFS = [
+  { id: 'T01', title: '需求拆解与编排', agent: 'planner', deps: [], dur: 3.0, rate: 430,
+    desc: '读取 PRD，拆分出可执行的任务，计算依赖与关键路径，并指派给合适的 Agent。',
+    deliv: '任务图 · 关键路径',
+    steps: [
+      [.03, 'info', '读取 PRD：Atlas 团队工作区（6 个章节）'],
+      [.24, 'info', '识别 3 项核心能力：切换、邀请、权限隔离'],
+      [.5, 'info', () => `拆分为 ${N} 个任务，指派给 5 个 Agent`],
+      [.76, 'info', () => `计算依赖与关键路径（${CP.ids.length} 个任务）`]] },
+  { id: 'T02', title: '定义验收标准', agent: 'planner', deps: ['T01'], dur: 2.5, rate: 380,
+    desc: '从 PRD 提取可验证的条款，形成设计与评审共同对照的验收清单。',
+    deliv: '验收清单（9 条）',
+    steps: [
+      [.05, 'info', '提取 PRD 中可验证的条款'],
+      [.36, 'info', '起草 9 条验收标准（切换 ≤ 2 次点击、邀请 24h 内生效）'],
+      [.72, 'info', '与风险清单交叉核对，补充 2 条边界条件']] },
+  { id: 'T03', title: '竞品与用户调研', agent: 'researcher', deps: ['T01'], dur: 6.5, rate: 560,
+    desc: '对比主流产品的多工作区切换方式，并结合用户访谈归纳洞察。',
+    deliv: '竞品矩阵 · 用户洞察（4 条）',
+    steps: [
+      [.03, 'info', '检索 "workspace switcher" 相关产品与文档'],
+      [.16, 'info', '命中 6 款产品，保留 4 款深度对比'],
+      [.34, 'info', '阅读 Notion、Linear、Slack 的切换流程'],
+      [.5, 'info', '载入 8 份用户访谈记录（3.2 小时）'],
+      [.7, 'info', '归纳入口位置：3/4 的竞品放在左上角头像菜单'],
+      [.86, 'info', '提炼 4 条用户洞察，切换后上下文丢失最突出']] },
+  { id: 'T04', title: '信息架构与流程', agent: 'designer', deps: ['T02', 'T03'], dur: 4.5, rate: 350,
+    desc: '基于验收清单与调研结论，梳理切换、创建、邀请三条主流程。',
+    deliv: '流程图 · 低保真线框（6 屏）',
+    steps: [
+      [.03, 'info', '读取验收清单与调研报告'],
+      [.26, 'info', '梳理 3 条主流程：切换、创建、邀请'],
+      [.56, 'info', '绘制流程图，标注 2 处待确认的分叉'],
+      [.8, 'info', '产出低保真线框（6 屏）']] },
+  { id: 'T05', title: '高保真原型', agent: 'designer', deps: ['T04'], dur: 5.0, rate: 420,
+    desc: '完成工作区切换器的高保真原型，含动效、加载骨架、空状态与交互标注。',
+    deliv: '可交互原型 · 标注（12 处）',
+    steps: [
+      [.03, 'info', '搭建工作区列表与切换面板'],
+      [.24, 'info', '设计切换动效（180ms，带方向性）'],
+      [.48, 'info', '补充加载骨架与空状态'],
+      [.7, 'warn', '修正窄屏下名称截断的问题'],
+      [.88, 'info', '标注交互说明（12 处）']] },
+  { id: 'T06', title: '技术方案与数据模型', agent: 'developer', deps: ['T04'], dur: 7.0, rate: 680,
+    desc: '确定数据隔离方案，设计 workspace 与 membership 模型，编写迁移与回滚脚本。',
+    deliv: 'RFC-118 · 迁移脚本',
+    steps: [
+      [.03, 'info', '阅读流程图与信息架构'],
+      [.2, 'info', '对比 2 种隔离方案：schema 共享 vs 行级隔离'],
+      [.42, 'info', '选定行级隔离，新增 workspace_id 外键'],
+      [.62, 'info', '编写迁移脚本与回滚脚本'],
+      [.8, 'info', '在 1 万行样本上演练迁移，耗时 38s'],
+      [.93, 'ok', '模型层测试 18/18 通过']] },
+  { id: 'T07', title: '工作区切换器', agent: 'developer', deps: ['T05', 'T06'], dur: 6.5, rate: 720,
+    desc: '按原型实现 WorkspaceSwitcher 组件，接入数据 Hook，补齐键盘导航与单元测试。',
+    deliv: '组件 · 单元测试',
+    faultAt: 0.64,
+    error: { title: 'WorkspaceSwitcher.test.tsx：11/14 通过，3 个用例失败', detail: '切换工作区后 activeId 未与路由同步，列表高亮残留。' },
+    steps: [
+      [.03, 'info', '按原型实现 WorkspaceSwitcher 组件'],
+      [.2, 'info', '接入 useWorkspaces() 数据 Hook'],
+      [.4, 'info', '实现键盘导航与切换动效'],
+      [.58, 'info', '运行单测：WorkspaceSwitcher.test.tsx（14 个用例）'],
+      [.84, 'ok', '单测 14/14 通过']],
+    stepsRetry: [
+      [.04, 'info', '定位失败用例：activeId 与路由状态不同步'],
+      [.2, 'info', '改用路由派生状态，移除本地 state'],
+      [.42, 'info', '补充并发切换的回归用例（+2）'],
+      [.66, 'ok', '单测 16/16 通过'],
+      [.86, 'info', '对照原型逐项核对交互标注']] },
+  { id: 'T08', title: '邀请流程与空状态', agent: 'designer', deps: ['T05'], dur: 4.0, rate: 360,
+    desc: '设计邀请弹窗、成员列表及相关异常态，供开发实现邀请功能。',
+    deliv: '邀请流程稿（frame 15–17）',
+    steps: [
+      [.04, 'info', '设计邀请弹窗与成员列表'],
+      [.34, 'info', '补齐无权限、链接失效两种异常态'],
+      [.64, 'info', '输出空状态插画与文案建议'],
+      [.88, 'info', '标注组件间距与响应式断点']] },
+  { id: 'T09', title: '可用性测试', agent: 'researcher', deps: ['T05'], dur: 2.0, rate: 300, skip: true,
+    desc: '招募 5 名用户对原型进行可用性测试，验证切换流程的可发现性。',
+    deliv: '测试结论',
+    skipReason: '招募进度 2/5，样本不足；改由 T11 设计走查覆盖',
+    steps: [
+      [.06, 'info', '检查招募进度：2/5 名用户确认参与'],
+      [.4, 'info', '评估：样本不足，结论不可靠'],
+      [.72, 'info', '与 Designer 确认改用启发式走查替代']] },
+  { id: 'T10', title: '权限与成员邀请', agent: 'developer', deps: ['T07', 'T08'], dur: 5.0, rate: 640,
+    desc: '实现邀请接口与权限中间件，覆盖 owner / admin / member 三种角色。',
+    deliv: 'API · 权限中间件',
+    steps: [
+      [.03, 'info', '实现邀请接口 POST /workspaces/:id/invitations'],
+      [.26, 'info', '编写权限中间件：owner / admin / member'],
+      [.5, 'info', '补充越权访问测试（9 个用例）'],
+      [.74, 'warn', '邮件服务仍为 mock，已标注待联调']] },
+  { id: 'T11', title: '设计走查', agent: 'reviewer', deps: ['T08', 'T09'], dur: 4.5, rate: 450,
+    desc: 'Reviewer 对照验收清单走查原型，替代被跳过的可用性测试。',
+    deliv: '走查报告',
+    steps: [
+      [.03, 'info', '对照验收清单走查原型（9 条）'],
+      [.26, 'info', '检查切换、邀请两条主流程'],
+      [.52, 'warn', '发现 2 个问题：空态文案缺失、焦点样式不一致'],
+      [.76, 'info', '已同步给 Designer，不阻塞开发']] },
+  { id: 'T12', title: '代码评审', agent: 'reviewer', deps: ['T07', 'T10', 'T11'], dur: 4.5, rate: 520,
+    desc: '评审 PR #482、#483，检查权限边界、安全风险与验收标准满足情况。',
+    deliv: '评审报告',
+    steps: [
+      [.03, 'info', '拉取 PR #482、#483（共 18 个文件）'],
+      [.2, 'info', '检查权限边界与 SQL 注入风险'],
+      [.44, 'info', '对照走查问题清单确认修复'],
+      [.66, 'ok', '核对 9 条验收标准：全部满足'],
+      [.84, 'info', '2 个非阻塞建议：抽离重复的权限判断']] },
+  { id: 'T13', title: '发布与交付', agent: 'planner', deps: ['T12'], dur: 2.5, rate: 390,
+    desc: '核对发布检查清单，确认回滚方案，汇总全部交付物并归档。',
+    deliv: '发布清单 · 运行记录',
+    steps: [
+      [.04, 'info', '逐项核对发布检查清单（11 项）'],
+      [.36, 'info', '确认特性开关与回滚脚本就绪'],
+      [.66, 'info', '汇总交付物：RFC、原型、迁移脚本、评审报告'],
+      [.88, 'info', '归档运行记录']] },
+];
+
+/* ═════════════════════════ state ═════════════════════════ */
+const S = {
+  tasks: [], byId: {},
+  run: { phase: 'idle', paused: false, time: 0, speed: 1, faults: true },
+  logs: [], msgs: [], events: [], seq: 0,
+  focus: 'overview', sel: null, filter: 'all', tab: 'log',
+  msgNew: 0, bannerHidden: false, retrying: null, follow: true, collapsed: false, scrollSel: false,
+  dirty: true,
+};
+let N = 0, STAGES = 0;
+const CP = { ids: [], total: 0 };
+
+function buildTasks() {
+  S.tasks = TASK_DEFS.map((d, i) => ({
+    def: d, id: d.id, title: d.title, agent: d.agent, deps: d.deps.slice(), down: [], dur: d.dur, idx: i, seed: i * 1.7,
+    stage: 0, cp: 0, x: 0, y: 0, w: 0, h: 0,
+    status: 'queued', progress: 0, active: 0, stepIdx: 0, attempt: 0, attempts: [], startedAt: null, endedAt: null, error: null, tokens: 0,
+  }));
+  S.byId = {};
+  S.tasks.forEach(k => (S.byId[k.id] = k));
+  S.tasks.forEach(k => k.deps.forEach(d => S.byId[d].down.push(k.id)));
+  // stage = longest dependency chain; ids are already in topological order, so one pass is enough
+  for (const k of S.tasks) {
+    k.stage = Math.max(0, ...k.deps.map(d => S.byId[d].stage + 1));
+    k.cp = k.dur + Math.max(0, ...k.deps.map(d => S.byId[d].cp));
+  }
+  N = S.tasks.length;
+  STAGES = Math.max(...S.tasks.map(k => k.stage)) + 1;
+  let cur = S.tasks.reduce((a, b) => a.cp > b.cp ? a : b);
+  CP.total = +cur.cp.toFixed(1);
+  CP.ids.length = 0;
+  while (cur) { CP.ids.unshift(cur.id); cur = cur.deps.length ? cur.deps.map(T).reduce((a, b) => a.cp > b.cp ? a : b) : null; }
+}
+
+/* ═════════════════════════ derived state (every number on screen comes from here) ═════════════════════════ */
+const T = id => S.byId[id];
+const isDone = k => k.status === 'done' || k.status === 'skipped';
+const livePaused = () => S.run.phase === 'live' && S.run.paused;
+const ready = k => k.status === 'queued' && k.deps.every(d => isDone(T(d)));
+function blocked(k) {                  // queued behind a failure, directly or through another blocked task
+  if (k.status !== 'queued') return false;
+  return k.deps.some(d => { const u = T(d); return u.status === 'failed' || blocked(u); });
+}
+function rootFailure(k) {               // the failed task a blocked task is ultimately waiting on
+  for (const d of k.deps) {
+    const u = T(d);
+    if (u.status === 'failed') return u;
+    const f = u.status === 'queued' ? rootFailure(u) : null;
+    if (f) return f;
+  }
+  return null;
+}
+function downstream(k, acc = new Set()) { for (const d of k.down) if (!acc.has(d)) { acc.add(d); downstream(T(d), acc); } return acc; }
+const agentBusy = aid => S.tasks.some(k => k.agent === aid && k.status === 'running');
+const failedTasks = () => S.tasks.filter(k => k.status === 'failed');
+
+function counts() {
+  const c = { all: S.tasks.length, queued: 0, running: 0, done: 0, failed: 0, skipped: 0, blocked: 0 };
+  for (const k of S.tasks) { c[k.status]++; if (k.status === 'queued' && blocked(k)) c.blocked++; }
+  return c;
+}
+const totalPct = () => sum(S.tasks, k => isDone(k) ? 1 : k.status === 'running' ? k.progress : 0) / N;
+const totalPctText = () => Math.round(totalPct() * 100) + '%';
+
+function runState() {
+  const r = S.run;
+  if (r.phase === 'idle') return 'idle';
+  if (r.phase === 'done') return 'done';
+  if (r.paused) return 'paused';
+  if (r.phase === 'blocked') return 'blocked';
+  return failedTasks().length ? 'attention' : 'running';
+}
+
+function agentInfo(aid) {
+  const ks = S.tasks.filter(k => k.agent === aid);
+  const running = ks.find(k => k.status === 'running') || null;
+  const failed = ks.filter(k => k.status === 'failed');
+  const queued = ks.filter(k => k.status === 'queued');
+  let tokens = 0, busyT = 0;
+  for (const k of ks) { tokens += k.tokens; for (const a of k.attempts) busyT += (a.end ?? S.run.time) - a.start; }
+  let state, label;
+  if (running) { state = livePaused() ? 'paused' : 'running'; label = livePaused() ? '已暂停' : '执行中'; }
+  else if (failed.length) { state = 'error'; label = '需介入'; }
+  else if (queued.length) { state = 'pending'; label = S.run.phase === 'idle' ? '就绪' : '等待上游'; }
+  else { state = 'done'; label = '已完成'; }
+  const cur = running || failed[0] || queued[0] || null;
+  return { id: aid, ks, running, failed, queued, closed: ks.filter(isDone).length, total: ks.length, tokens, busyT, state, label, cur };
+}
+
+function taskLabel(k) {
+  if (k.status === 'queued') return blocked(k) ? '受阻' : ready(k) ? '就绪' : '排队中';
+  if (k.status === 'running') return livePaused() ? '已暂停' : '进行中';
+  return { done: '已完成', failed: '失败', skipped: '已跳过' }[k.status];
+}
+function elapsed(k) { return sum(k.attempts, a => (a.end ?? S.run.time) - a.start); }
+function sg(k, cls = '') {             // one status mark for lists
+  const blk = k.status === 'queued' && blocked(k);
+  const s = k.status === 'queued' ? (blk ? 'b' : 'q') : k.status === 'running' ? (livePaused() ? 'p' : 'r') : k.status === 'done' ? 'd' : k.status === 'failed' ? 'f' : 's';
+  return svg16(`sg st-${blk ? 'blocked' : livePaused() && k.status === 'running' ? 'paused' : k.status} ${cls}`, SHAPE[s]);
+}
+
+/* ═════════════════════════ labels ═════════════════════════ */
+const RUN_LABEL = { idle: '待启动', running: '执行中', paused: '已暂停', attention: '存在异常', blocked: '等待介入', done: '已完成' };
+const FILTERS = [['all', '全部'], ['queued', '排队'], ['running', '进行中'], ['done', '已完成'], ['failed', '失败'], ['skipped', '已跳过']];
+const filterLabel = id => FILTERS.find(f => f[0] === id)[1];
+
+/* ═════════════════════════ record streams ═════════════════════════ */
+/* Every state change in the run — a task starting, finishing, failing, the run stalling or completing —
+   records at least one log line, event or message, so these three functions are where the UI is told to re-render. */
+function log(level, text, k) {
+  S.logs.push({ id: 'l' + (++S.seq), t: S.run.time, level, text, task: k ? k.id : null, agent: k ? k.agent : null, attempt: k ? k.attempt : 0 });
+  S.dirty = true;
+}
+function ev(kind, label, k) { S.events.push({ id: 'e' + (++S.seq), t: S.run.time, kind, label, task: k ? k.id : null }); S.dirty = true; }
+function msg(from, to, level, text, k) {
+  S.msgs.push({ id: 'm' + (++S.seq), t: S.run.time, from, to, level, text, task: k ? k.id : null });
+  if (S.tab !== 'msg') S.msgNew++;
+  S.dirty = true;
+}
+
+/* ═════════════════════════ task lifecycle ═════════════════════════ */
+const stepsFor = k => (k.attempt > 1 && k.def.stepsRetry) ? k.def.stepsRetry : k.def.steps;
+function runSteps(k, p0, p1) {
+  const steps = stepsFor(k);
+  while (k.stepIdx < steps.length && steps[k.stepIdx][0] <= p1 + 1e-9) {
+    const s = steps[k.stepIdx++];
+    if (s[0] >= p0 - 1e-9) log(s[1], typeof s[2] === 'function' ? s[2]() : s[2], k);
+  }
+}
+function startTask(k) {
+  k.status = 'running'; k.progress = 0; k.active = 0; k.stepIdx = 0; k.startedAt = S.run.time; k.endedAt = null;
+  k.attempt++;
+  k.attempts.push({ n: k.attempt, start: S.run.time, end: null, result: 'running' });
+  ev('tstart', `${k.id} 开始`, k);
+  log('sys', `开始执行 · 第 ${k.attempt} 次尝试 · 预计 ${k.dur.toFixed(1)}s`, k);
+  for (const d of k.deps) spawnPulse(d, k.id);
+}
+function finishTask(k) {
+  k.progress = 1; k.endedAt = S.run.time;
+  const a = k.attempts[k.attempts.length - 1];
+  a.end = S.run.time;
+  k.status = k.def.skip ? 'skipped' : 'done';
+  a.result = k.status;
+  const kind = k.def.skip ? 'skip' : 'done';
+  ev(kind, `${k.id} ${k.def.skip ? '跳过' : '完成'}`, k);
+  log(k.def.skip ? 'warn' : 'ok', k.def.skip ? `已跳过 · ${k.def.skipReason}` : `完成 · 用时 ${fmtDur(a.end - a.start)} · 交付：${k.def.deliv}`, k);
+  for (const m of msgsFor(k, kind)) msg(m[0], m[1], m[2], m[3], k);
+}
+function failTask(k, at) {
+  k.progress = at; k.endedAt = S.run.time; k.status = 'failed';
+  const a = k.attempts[k.attempts.length - 1];
+  a.end = S.run.time; a.result = 'failed';
+  k.error = { title: k.def.error.title, detail: k.def.error.detail, attempt: k.attempt };
+  const dn = downstream(k).size;
+  ev('fail', `${k.id} 失败`, k);
+  log('error', k.error.title, k);
+  log('error', k.error.detail, k);
+  log('error', `${k.id} 失败，下游 ${dn} 个任务受阻`, null);
+  for (const m of msgsFor(k, 'fail')) msg(m[0], m[1], m[2], m[3], k);
+  S.bannerHidden = false;
+  k.errorToast = toast('error', `${k.id} ${k.title} 失败`, k.error.title, { act: 'select', task: k.id, label: '查看' });
+}
+
+function schedule() {                  // start every task whose inputs are ready and whose Agent is free
+  if (S.run.phase !== 'live' || S.run.paused) return;
+  for (const k of S.tasks) if (ready(k) && !agentBusy(k.agent)) startTask(k);
+}
+function evaluate() {                  // decide whether the run as a whole is live, stalled or finished
+  const r = S.run;
+  if (r.phase === 'idle' || r.phase === 'done') return;
+  const anyRunning = S.tasks.some(k => k.status === 'running');
+  const anyQueued = S.tasks.some(k => k.status === 'queued');
+  const anyFailed = failedTasks().length > 0;
+  if (!anyRunning && !anyQueued && !anyFailed) {
+    r.phase = 'done';
+    onComplete();
+  } else if (!anyRunning && !S.tasks.some(ready)) {
+    if (r.phase !== 'blocked') {
+      r.phase = 'blocked';
+      ev('blocked', '运行停滞，等待介入');
+      const f = failedTasks()[0];
+      log('warn', `其他分支已结束，运行停滞 — 重试 ${f ? f.id : '失败任务'} 后将继续`, null);
+    }
+  } else if (r.phase === 'blocked') {
+    r.phase = 'live';
+    ev('unblocked', '恢复执行');
+    log('sys', '已恢复执行', null);
+  }
+}
+
+/* ═════════════════════════ clocks ═════════════════════════
+   Two clocks, both scaled by the simulated speed:
+   • run.time  — mission elapsed time. Starts with the run and keeps going through pauses and stalls, so every
+                 timestamp, the timeline and the total duration tell the truth about how long things really took.
+   • k.active  — seconds of *effective* execution per attempt. Only grows while the run is live and unpaused. */
+const clockRuns = () => S.run.phase === 'live' || S.run.phase === 'blocked';
+const advancing = () => S.run.phase === 'live' && !S.run.paused;
+function tick(dt) {                    // dt in real seconds
+  if (clockRuns()) S.run.time += dt * S.run.speed;
+  if (advancing() && dt > 0) step(dt * S.run.speed);
+}
+function step(dt) {                    // dt in effective seconds
+  for (const k of S.tasks) {
+    if (k.status !== 'running') continue;
+    k.active += dt;
+    const p0 = k.progress, p1 = Math.min(1, k.active / k.dur + 1e-9), fa = k.def.faultAt;   // progress derives from accumulated time, so it never drifts
+    if (S.run.faults && k.attempt === 1 && fa != null && p1 >= fa) {   // the scripted fault, first attempt only
+      runSteps(k, p0, fa);
+      failTask(k, fa);
+      continue;
+    }
+    k.progress = p1;
+    k.tokens += k.def.rate * dt * (0.86 + 0.28 * Math.sin(S.run.time * 1.9 + k.seed));
+    runSteps(k, p0, p1);
+    if (p1 >= 1) finishTask(k);
+  }
+  schedule();
+  evaluate();
+}
+
+/* ═════════════════════════ run controls ═════════════════════════ */
+function start() {
+  const r = S.run;
+  if (r.phase !== 'idle') return;
+  r.phase = 'live'; r.paused = false;
+  ev('runstart', '运行开始');
+  log('sys', `运行开始 · ${RUN_ID} · ${N} 个任务已排队，关键路径 ${fmtDur(CP.total)}`, null);
+  schedule();
+  evaluate();
+  announce();
+}
+function pause() {
+  const r = S.run;
+  if (r.phase !== 'live' || r.paused) return;
+  r.paused = true;
+  ev('pause', '用户暂停', null);
+  log('warn', '用户暂停运行', null);
+  announce();
+}
+function resume() {
+  const r = S.run;
+  if (r.phase !== 'live' || !r.paused) return;
+  r.paused = false;
+  ev('resume', '用户继续', null);
+  log('sys', '用户继续运行', null);
+  schedule();
+  evaluate();
+  announce();
+}
+function retry(k) {                    // re-queue a failed task; goes through a short "scheduling" state like a real dispatch
+  if (!k || k.status !== 'failed' || S.retrying) return;
+  S.retrying = k.id;
+  S.dirty = true;
+  setTimeout(() => {
+    if (S.retrying !== k.id) return;
+    S.retrying = null;
+    if (k.status !== 'failed') return;
+    k.status = 'queued'; k.progress = 0; k.error = null;
+    if (k.errorToast) { k.errorToast._kill(); k.errorToast = null; }
+    ev('retry', `用户重试 ${k.id}`, k);
+    log('warn', `用户重试 · 已重新入队（第 ${k.attempt + 1} 次尝试）`, k);
+    msg('planner', [k.agent], 'warn', `已重新调度 ${k.id}，请从失败的用例开始排查。`, k);
+    toast('info', `${k.id} 已重新入队`, `${AGENT_BY[k.agent].name} 空闲后立即开始第 ${k.attempt + 1} 次尝试`);
+    evaluate();                       // leave "blocked" first …
+    schedule();                       // … so the task starts in the same tick as the retry
+    announce();
+    S.dirty = true;
+  }, 650);
+}
+function reset() {
+  S.retrying = null;
+  buildTasks();
+  const r = S.run;
+  r.phase = 'idle'; r.paused = false; r.time = 0;
+  S.logs.length = 0; S.msgs.length = 0; S.events.length = 0; S.seq = 0;
+  S.msgNew = 0; S.bannerHidden = false; S.sel = null; S.follow = true;
+  if (S.filter === 'skipped') S.filter = 'all';
+  clearPulses();
+  announce();
+  S.dirty = true;
+}
+function rerun() { reset(); start(); }
+function onComplete() {
+  ev('complete', '任务完成');
+  const c = counts(), retries = sum(S.tasks, k => Math.max(0, k.attempt - 1)), tok = sum(S.tasks, k => k.tokens);
+  log('ok', `全部任务完成 · ${c.done + c.skipped}/${c.all} 结项 · 用时 ${fmtDur(S.run.time)}`, null);
+  msg('planner', ['*'], 'ok', `任务完成：${c.done + c.skipped}/${c.all} 结项（重试 ${retries} 次，跳过 ${c.skipped} 项），总耗时 ${fmtDur(S.run.time)}，Token ${fmtInt(tok)}。`);
+  toast('ok', '任务完成', `用时 ${fmtMET(S.run.time)} · 重试 ${retries} 次 · Token ${fmtTok(tok)}`);
+}
+function primaryAction() {
+  const st = runState();
+  if (st === 'idle') start();
+  else if (st === 'paused') resume();
+  else if (st === 'blocked') retry(failedTasks()[0]);
+  else if (st === 'done') rerun();
+  else pause();
+}
+
+/* ═════════════════════════ agent-to-agent messages, bound to events so they never drift from the logs ═════════════════════════ */
+function msgsFor(k, kind) {
+  const all = ['*'];
+  switch (k.id + ':' + kind) {
+    case 'T01:done': return [['planner', all, 'info', `任务图已下发：共 ${N} 个任务，关键路径 ${CP.ids.length} 个。T02 与 T03 并行启动，完成后在 T04 汇合。`]];
+    case 'T02:done': return [['planner', ['designer', 'reviewer'], 'info', '验收清单 9 条已就绪，请在设计信息架构和评审代码时逐条对照。']];
+    case 'T03:done': return [['researcher', ['designer'], 'info', '调研报告已交付。3/4 的竞品把切换入口放在左上角头像菜单；用户最在意切换后不丢失上下文。']];
+    case 'T04:done': return [['designer', ['developer'], 'info', '信息架构定稿，三条主流程的流程图在 frame 04–09，可以开始技术方案。']];
+    case 'T05:done': return [['designer', ['developer'], 'info', '高保真原型已交付，切换动效 180ms，交互标注共 12 处。'],
+      ['designer', ['researcher'], 'info', '原型可用于可用性测试，切换流程在 frame 10–14。']];
+    case 'T06:done': return [['developer', ['planner'], 'info', 'RFC-118 已提交，迁移脚本支持回滚，模型层测试 18/18 通过。']];
+    case 'T08:done': return [['designer', ['developer', 'reviewer'], 'info', '邀请流程设计已交付，异常态在 frame 15–17。']];
+    case 'T09:skip': return [['researcher', ['designer', 'reviewer'], 'warn', '可用性测试招募不足（2/5），已跳过，改由 T11 设计走查覆盖。']];
+    case 'T07:fail': return [['developer', ['planner', 'reviewer'], 'error', `T07 失败：WorkspaceSwitcher 单测 11/14 通过，activeId 未与路由同步。下游 ${downstream(k).size} 个任务受阻，等待重试。`]];
+    case 'T07:done': return k.attempt > 1
+      ? [['developer', ['reviewer'], 'info', 'T07 已修复：改用路由派生状态，并补了 2 个回归用例，单测 16/16 通过，请评审。']]
+      : [['developer', ['reviewer'], 'info', '切换器组件完成，单测 14/14 通过，请评审。']];
+    case 'T10:done': return [['developer', ['reviewer'], 'info', '权限中间件与邀请接口完成。提醒：邮件服务仍是 mock，已标注待联调。']];
+    case 'T11:done': return [['reviewer', ['designer', 'planner'], 'info', '设计走查完成：发现 2 个非阻塞问题，已同步给 Designer，不影响发布。']];
+    case 'T12:done': return [['reviewer', ['planner'], 'ok', '代码评审通过：0 个阻塞问题，2 个非阻塞建议已记录。']];
+  }
+  return [];
+}
+
+/* ═════════════════════════ dom refs ═════════════════════════ */
+const body = document.body;
+const stateEl = $('#state'), stripEl = $('#strip'), pnumEl = $('#pnum'), controlsEl = $('#controls'), bannerEl = $('#banner'),
+  railEl = $('#rail'), gsubEl = $('#gsub'), selchipEl = $('#selchip'), chipsEl = $('#chips'), centerEl = $('.center'), gheadEl = $('.ghead'), gwrap = $('#gwrap'), graphEl = $('#graph'), gemptyEl = $('#gempty'),
+  streamEl = $('#stream'), stGrip = $('#stGrip'), stHeadEl = $('#stHead'), stBodyEl = $('#stBody'), inspEl = $('#insp'),
+  tabbarEl = $('#tabbar'), toastsEl = $('#toasts'), srEl = $('#sr');
+
+/* ═════════════════════════ morph: patch each region in place, so focus, scroll position and running animations survive re-renders ═════════════════════════ */
+function same(a, b) {                       // same kind of node; elements also need the same tag and key
+  if (a.nodeType !== b.nodeType) return false;
+  if (a.nodeType !== 1) return a.nodeName === b.nodeName;
+  return a.nodeName === b.nodeName && (a.getAttribute('data-key') || '') === (b.getAttribute('data-key') || '');
+}
+function sync(o, n) { if (o.nodeType === 1) patchEl(o, n); else if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; }
+function patchChildren(parent, src) {
+  let old = parent.firstChild, s = src.firstChild;
+  while (s) {
+    const next = s.nextSibling;
+    if (old) {
+      if (same(old, s)) { sync(old, s); old = old.nextSibling; }
+      else {
+        let f = old.nextSibling;               // this node exists further down: move it instead of recreating it
+        while (f && !same(f, s)) f = f.nextSibling;
+        if (f) { parent.insertBefore(f, old); sync(f, s); }
+        else parent.insertBefore(s, old);      // genuinely new
+      }
+    } else parent.appendChild(s);
+    s = next;
+  }
+  while (old) { const n = old.nextSibling; parent.removeChild(old); old = n; }   // leftovers no longer exist in the new markup
+}
+function patchEl(o, n) {
+  if (n.hasAttribute('data-noop')) return;
+  const oa = o.attributes;
+  for (let i = oa.length - 1; i >= 0; i--) if (!n.hasAttribute(oa[i].name)) o.removeAttribute(oa[i].name);
+  for (const a of n.attributes) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  patchChildren(o, n);
+}
+function morph(root, html) { const t = document.createElement('template'); t.innerHTML = html; patchChildren(root, t.content); }
+function morphNS(root, html) {          // children of an <svg> have to be parsed inside an <svg>
+  const t = document.createElement('template'); t.innerHTML = '<svg>' + html + '</svg>';
+  const w = t.content.firstChild, f = document.createDocumentFragment();
+  while (w.firstChild) f.appendChild(w.firstChild);
+  patchChildren(root, f);
+}
+
+/* ═════════════════════════ graph layout: rows = dependency stage, columns = Agent ═════════════════════════ */
+let LAY = null;
+function relayout() {
+  const w = gwrap.clientWidth, h = gwrap.clientHeight;
+  if (w < 60 || h < 60) return;
+  const narrow = w < NARROW_W || h < NARROW_H, short = w >= NARROW_W, rows = STAGES, cols = AGENTS.length;
+  const L = { narrow, W: w };
+  if (narrow) {                        // phone (or any container too short for eight stages): tiles in a scrollable column
+    L.colGap = 8; L.headH = 30; L.nodeH = 50; L.rowGap = 18;
+    L.colW = Math.min((w - 16) / cols, 124);   // tiles stay thumb-sized; in a wide-but-short container the grid is centred
+    L.padX = (w - L.colW * cols) / 2;
+    L.nodeW = L.colW - L.colGap;
+    L.VH = Math.ceil(L.headH + rows * L.nodeH + (rows - 1) * L.rowGap + 12);
+  } else {                             // desktop: fit the whole graph into the panel
+    L.padX = 12; L.headH = 34;
+    L.colGap = clamp(w * 0.022, 18, 48);
+    L.colW = (w - L.padX * 2) / cols;
+    L.nodeW = Math.min(L.colW - L.colGap, 270);
+    const avail = h - L.headH - 14;
+    L.nodeH = clamp(Math.floor((avail - (rows - 1) * 18) / rows), 38, 58);
+    let gap = (avail - rows * L.nodeH) / (rows - 1);
+    if (gap < 12) { L.nodeH = 38; gap = Math.max(6, (avail - rows * 38) / (rows - 1)); }
+    L.rowGap = Math.min(gap, 46);
+    L.VH = Math.max(h, Math.ceil(L.headH + 14 + rows * L.nodeH + (rows - 1) * L.rowGap));
+  }
+  L.rowH = L.nodeH + L.rowGap;
+  const byAgent = {};
+  for (const k of S.tasks) (byAgent[k.agent] ||= []).push(k);
+  for (const aid in byAgent) {
+    const col = AGENT_BY[aid].idx, byRow = {};
+    byAgent[aid].forEach(k => (byRow[k.stage] ||= []).push(k));
+    for (const r in byRow) {           // two tasks of one Agent in one stage share the cell side by side
+      const arr = byRow[r], n = arr.length, nw = n > 1 ? (L.colW - L.colGap - 8 * (n - 1)) / n : L.nodeW;
+      arr.forEach((k, i) => {
+        k.x = r1(L.padX + col * L.colW + L.colGap / 2 + i * (nw + 8)); k.w = r1(nw);
+        k.y = r1(L.headH + k.stage * L.rowH); k.h = r1(L.nodeH);
+      });
+    }
+  }
+  L.edges = {};
+  for (const v of S.tasks) for (const d of v.deps) {
+    const u = S.byId[d], x0 = u.x + u.w / 2, y0 = u.y + u.h, x1 = v.x + v.w / 2, y1 = v.y, ym = r1((y0 + y1) / 2);
+    L.edges[d + '>' + v.id] = { d: `M${r1(x0)} ${r1(y0)}C${r1(x0)} ${ym} ${r1(x1)} ${ym} ${r1(x1)} ${r1(y1)}`, p: [x0, y0, x0, ym, x1, ym, x1, y1] };
+  }
+  LAY = L;
+  gwrap.classList.toggle('narrow', narrow);
+  gwrap.classList.toggle('short', short);
+  graphEl.setAttribute('viewBox', `0 0 ${w} ${L.VH}`);
+  graphEl.setAttribute('preserveAspectRatio', 'xMidYMin meet');
+  graphEl.style.width = w + 'px';
+  graphEl.style.height = (narrow ? L.VH : h) + 'px';
+  S.dirty = true;
+}
+
+/* ═════════════════════════ selection / filter helpers ═════════════════════════ */
+const dimAgent = aid => S.focus !== 'overview' && S.focus !== aid;
+const dimTask = k => dimAgent(k.agent) || (S.filter !== 'all' && k.status !== S.filter);
+const adj = k => S.sel && (T(S.sel).deps.includes(k.id) || k.deps.includes(S.sel));
+
+/* ═════════════════════════ header ═════════════════════════ */
+function stripSeg(k) {
+  const live = k.status === 'running';
+  const c = 'seg s-' + k.status + (k.status === 'queued' && blocked(k) ? ' is-blocked' : '') + (S.sel === k.id ? ' is-sel' : '');
+  const lab = esc(k.id + ' ' + k.title + '，' + taskLabel(k));
+  return `<button class="${c}" data-key="${k.id}" data-act="select" data-task="${k.id}" title="${lab}" aria-label="${lab}"><i${live ? ` data-live="bar:${k.id}"` : ''} style="${st({ width: live ? barW(k.progress) : '0%' })}"></i></button>`;
+}
+function retryBtnHTML(k, key, extra) {
+  const busy = S.retrying === k.id;
+  return `<button class="btn ${extra}${busy ? ' is-loading' : ''}" data-key="${key}" data-act="retry" data-task="${k.id}"${S.retrying ? ' disabled' : ''} title="重新执行 ${k.id}（快捷键 R）">${icon('retry')}<span>${busy ? '正在调度' : '重试 ' + k.id}</span></button>`;
+}
+function controlsHTML() {
+  const s = runState(), f = failedTasks()[0];
+  let h = '';
+  if (s === 'attention') h += retryBtnHTML(f, 'retry', 'danger');
+  if (s === 'idle') h += `<button class="btn solid" data-key="primary" data-act="start">${icon('play')}<span>开始任务</span></button>`;
+  else if (s === 'done') h += `<button class="btn solid" data-key="primary" data-act="rerun" title="重置并立即重新开始">${icon('retry')}<span>重新运行</span></button>`;
+  else if (s === 'blocked') h += retryBtnHTML(f, 'primary', 'solid');
+  else if (s === 'paused') h += `<button class="btn solid" data-key="primary" data-act="resume">${icon('play')}<span>继续</span></button>`;
+  else h += `<button class="btn ghost" data-key="primary" data-act="pause" title="暂停（空格键）">${icon('pause')}<span>暂停</span></button>`;
+  h += `<button class="btn icon" data-key="reset" data-act="reset" title="重置运行" aria-label="重置运行"${s === 'idle' ? ' disabled' : ''}>${icon('reset')}</button>`;
+  return h;
+}
+function renderHeader() {
+  const s = runState(), c = counts();
+  stateEl.className = 'state s-' + s;
+  morph(stateEl, `<i></i><span>${RUN_LABEL[s]}</span>`);
+  morph(stripEl, S.tasks.map(stripSeg).join(''));
+  morph(pnumEl, `<b data-live="tpct:0">${totalPctText()}</b><span>${c.done + c.skipped}/${c.all} 结项</span>`);
+  morph(controlsEl, controlsHTML());
+  $$('.segctl button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.v === S.run.speed)));
+  document.title = s === 'idle' ? 'AI Mission Control · 多智能体协作指挥中心' : `${totalPctText()} ${RUN_LABEL[s]} · AI Mission Control`;
+}
+
+/* ═════════════════════════ incident banner ═════════════════════════ */
+function bannerHTML() {
+  const k = failedTasks()[0], s = runState();
+  const blk = S.tasks.filter(t => t.status === 'queued' && blocked(t)).length;
+  const phase = S.retrying ? '正在重新调度…' : s === 'blocked' ? '运行已停滞' : s === 'paused' ? '已暂停' : '其他分支仍在执行';
+  return `<span class="b-ic">${icon('alert')}</span><b>${k.id} ${esc(k.title)}失败</b><span class="b-sub">${esc(k.error.title)} · 下游 ${blk} 个任务受阻 · ${phase}</span><span class="b-sp"></span><button class="b-link" data-act="select" data-task="${k.id}">查看详情</button>${retryBtnHTML(k, 'bretry', 'danger sm')}<button class="b-x" data-act="banner-hide" aria-label="收起提示" title="收起（异常仍需处理）">${icon('x')}</button>`;
+}
+function renderBanner() {
+  const show = failedTasks().length > 0 && !S.bannerHidden;
+  bannerEl.classList.toggle('show', show);
+  if (show) morph(bannerEl, bannerHTML());
+  if (show !== S.bannerShown) { S.bannerShown = show; updateStreamCap(); }     // the banner takes height the graph must not lose
+}
+
+/* ═════════════════════════ agent rail ═════════════════════════ */
+function agentLine(i) {
+  const k = i.cur;
+  if (!k) return '全部任务已完成';
+  if (k.status !== 'queued' || S.run.phase === 'idle') return `<b>${k.id}</b>${esc(k.title)}`;
+  if (blocked(k)) { const f = rootFailure(k); return `受阻 · 等待 ${f ? f.id : '上游'} 重试`; }       // name the task that actually failed
+  return ready(k) ? '排队中 · 等待空闲' : `<b>${k.id}</b>等待 ${k.deps.map(T).filter(u => !isDone(u)).map(u => u.id).join('、')} 完成`;
+}
+function agentHTML(a) {
+  const i = agentInfo(a.id), on = S.focus === a.id, k = i.running;
+  return `<button class="agent s-${i.state}${on ? ' is-on' : ''}" data-key="${a.id}" data-act="focus" data-agent="${a.id}" aria-pressed="${on}"><span class="ag-g">${glyph(a.glyph)}</span><span class="ag-m"><span class="ag-r"><b>${a.name}</b><span class="ag-s">${i.failed.length && k ? `<em class="ag-err">${i.failed.length} 失败</em>` : ''}<i></i>${i.label}</span></span><span class="ag-t">${agentLine(i)}</span><span class="ag-bar"><i${k ? ` data-live="bar:${k.id}"` : ''} style="${st({ width: k ? barW(k.progress) : '0%' })}"></i></span><span class="ag-meta"><span>${i.closed}/${i.total} 任务</span><span data-live="atok:${a.id}">${fmtTok(i.tokens)} tok</span></span></span></button>`;
+}
+function railHTML() {
+  const live = AGENTS.filter(a => agentInfo(a.id).state === 'running').length, on = S.focus === 'overview' && !S.sel;
+  return `<div class="rail-head" data-key="rh"><span class="micro">Agents</span><span class="rh-c${live ? ' on' : ''}">${live ? live + ' 执行中' : '无执行中'}</span></div><div class="rail-body" data-key="rb"><button class="ovw${on ? ' is-on' : ''}" data-key="ovw" data-act="overview" aria-pressed="${on}"><span class="ag-g">${glyph('overview')}</span><b>任务总览</b><span class="ovw-p" data-live="tpct:0">${totalPctText()}</span></button>${AGENTS.map(agentHTML).join('')}</div>`;
+}
+
+/* ═════════════════════════ graph ═════════════════════════ */
+const NODE_G = ['q', 'r', 'p', 'd', 'f', 's', 'b'].map(s => svg16('g g' + s, SHAPE[s])).join('');
+function nodeRight(k) {
+  if (k.status === 'running') return pctOf(k);
+  if (k.status === 'done') return fmtDur(k.endedAt - k.startedAt);
+  if (k.status === 'failed') return '失败';
+  if (k.status === 'skipped') return '跳过';
+  if (blocked(k)) return '受阻';
+  return '';
+}
+function nodeHTML(k, i) {
+  let c = 'node s-' + k.status;
+  if (k.status === 'queued' && blocked(k)) c += ' is-blocked';
+  if (k.status === 'running' && livePaused()) c += ' is-paused';
+  if (dimTask(k) && !adj(k)) c += ' is-dim';        // neighbours of the selected task are context: never dimmed
+  if (S.sel) { if (S.sel === k.id) c += ' is-sel'; else if (!adj(k)) c += ' is-far'; }
+  const live = k.status === 'running';
+  const lab = esc(k.id + ' ' + k.title + '，' + taskLabel(k));
+  return `<g class="${c}" data-key="${k.id}" data-act="select" data-task="${k.id}" transform="translate(${k.x} ${k.y})" tabindex="0" role="button" aria-label="${lab}"><title>${esc(k.id + ' ' + k.title + ' · ' + taskLabel(k))}</title><g class="nwrap" style="${st({ '--i': i })}"><g class="nshake"><foreignObject width="${k.w}" height="${k.h}"><div class="tnode"><div class="tn-top"><span class="tn-g">${NODE_G}</span><span class="tn-id">${k.id}</span>${k.attempt > 1 ? `<span class="tn-att" title="第 ${k.attempt} 次尝试">↻${k.attempt}</span>` : ''}<span class="tn-right"${live ? ` data-live="pct:${k.id}"` : ''}>${nodeRight(k)}</span></div><div class="tn-title">${esc(k.title)}</div><i class="tn-bar"${live ? ` data-live="bar:${k.id}"` : ''} style="${st({ width: k.status === 'done' ? '100%' : barW(k.progress) })}"></i></div></foreignObject></g></g></g>`;
+}
+function edgeCls(u, v) {
+  let c = 'edge';
+  if (u.status === 'failed') c += ' e-dead'; else if (isDone(u)) c += ' e-done';
+  if (v.status === 'running' && !livePaused()) c += ' e-live';
+  const touches = S.sel && (S.sel === u.id || S.sel === v.id);
+  if (touches) c += ' e-hot';                    // what the selected task depends on, and what it feeds, always stays legible
+  else if (dimTask(u) || dimTask(v)) c += ' is-dim';
+  else if (S.sel) c += ' is-far';
+  return c;
+}
+function graphHTML() {
+  const L = LAY;
+  if (!L) return '';
+  let h = '<g class="lanes">';
+  for (const a of AGENTS) {
+    const x = L.padX + a.idx * L.colW, info = agentInfo(a.id);
+    if (a.idx) h += `<line class="lsep" x1="${r1(x)}" y1="${L.headH - 4}" x2="${r1(x)}" y2="${L.VH - 6}"/>`;
+    h += `<foreignObject class="colhead-wrap${dimAgent(a.id) ? ' is-dim' : ''}" data-key="ch-${a.id}" x="${r1(x + L.colGap / 2)}" y="4" width="${r1(L.colW - L.colGap)}" height="${L.headH - 8}"><div class="colhead s-${info.state}">${glyph(a.glyph, 'ch-g')}<span class="ch-n">${a.name}</span><span class="ch-r">${a.role}</span><span class="ch-s">${info.label}</span></div></foreignObject>`;
+  }
+  h += '</g><g class="edges">';
+  for (const v of S.tasks) for (const d of v.deps) h += `<path class="${edgeCls(S.byId[d], v)}" data-key="${d}~${v.id}" d="${L.edges[d + '>' + v.id].d}"/>`;
+  h += '</g><g class="pulses" data-noop></g><g class="nodes">';
+  return h + S.tasks.map(nodeHTML).join('') + '</g>';
+}
+function gEmptyHTML() {
+  if (S.filter === 'all') return '';
+  const c = counts(), lab = filterLabel(S.filter);
+  if (!c[S.filter]) return `<div class="box" data-key="e1">${icon('empty')}<h3>暂无「${lab}」的任务</h3><p>${S.filter === 'failed' ? '一切正常。执行过程中出现异常时，会在这里显示。' : '运行推进到相应阶段时，相关任务会在这里高亮。'}</p><button class="btn ghost sm" data-act="filter" data-filter="all">查看全部</button></div>`;
+  if (!dimAgent(S.focus) || S.tasks.some(k => k.agent === S.focus && k.status === S.filter)) return '';
+  return `<div class="box" data-key="e2">${icon('empty')}<h3>${AGENT_BY[S.focus].name} 暂无「${lab}」的任务</h3><p>可以切换到其他 Agent，或查看全部 Agent 的任务。</p><button class="btn ghost sm" data-act="clear-focus">查看全部 Agent</button></div>`;
+}
+function renderGraph() {
+  graphEl.classList.toggle('paused', livePaused());
+  morphNS(graphEl, graphHTML());
+  const e = gEmptyHTML();
+  gemptyEl.classList.toggle('show', !!e);
+  if (e) morph(gemptyEl, e);
+  morph(gsubEl, `${N} 任务 · ${STAGES} 阶段`);
+  morph(chipsEl, chipsHTML());
+  const k = S.sel ? T(S.sel) : null;
+  selchipEl.hidden = !k;
+  if (k) morph(selchipEl, `${sg(k)}<span>${k.id} ${esc(k.title)}</span>`);
+}
+function chipsHTML() {
+  const c = counts();
+  let h = '';
+  if (S.focus !== 'overview') { const a = AGENT_BY[S.focus]; h += `<button class="chip focus" data-key="cf" data-act="clear-focus" title="显示全部 Agent">${glyph(a.glyph, 'cg')}${a.name}${icon('x', 'cx')}</button>`; }
+  for (const [id, lab] of FILTERS) {
+    if (id === 'skipped' && !c.skipped && S.filter !== 'skipped') continue;
+    h += `<button class="chip" data-key="f-${id}" data-act="filter" data-filter="${id}" aria-pressed="${S.filter === id}">${id !== 'all' ? `<i class="d s-${id}"></i>` : ''}${lab}<b>${c[id]}</b></button>`;
+  }
+  return h;
+}
+
+/* ═════════════════════════ stream: tabs ═════════════════════════ */
+function stabHTML(id, lab, n) {
+  return `<button class="stab" data-key="tab-${id}" role="tab" aria-selected="${S.tab === id}" data-act="tab" data-tab="${id}">${lab}${n != null ? `<b>${n}</b>` : ''}${id === 'msg' && S.msgNew && S.tab !== 'msg' ? '<i class="nd" title="有新的协作消息"></i>' : ''}</button>`;
+}
+function stHeadHTML() {
+  const f = S.focus === 'overview' ? null : AGENT_BY[S.focus];
+  return `<div class="stabs" data-key="tabs" role="tablist">${stabHTML('log', '日志', S.logs.length)}${stabHTML('msg', '协作', S.msgs.length)}${stabHTML('tl', '时间轴')}</div><div class="st-tool" data-key="tool">${S.tab !== 'tl' && f ? `<span class="tag" data-key="tag">${glyph(f.glyph, 'tg')}${f.name}<button data-act="clear-focus" aria-label="清除 Agent 筛选" title="显示全部 Agent">${icon('x')}</button></span>` : ''}${S.tab === 'log' && !S.follow ? `<button class="linkbtn" data-act="jump" data-key="jump">${icon('down')}回到最新</button>` : ''}<button class="fold" data-act="fold" data-key="fold" aria-expanded="${!S.collapsed}" title="${S.collapsed ? '展开面板' : '收起面板'}">${icon(S.collapsed ? 'up' : 'down')}</button></div>`;
+}
+
+/* ═════════════════════════ stream: log ═════════════════════════ */
+const logPass = aid => S.focus === 'overview' || !aid || aid === S.focus;
+const lastLog = id => { for (let i = S.logs.length - 1; i >= 0; i--) if (S.logs[i].task === id) return S.logs[i]; return null; };
+function logRow(l) {
+  const a = l.agent ? AGENT_BY[l.agent] : null;
+  return `<div class="log l-${l.level}${l.task && S.sel === l.task ? ' hl' : ''}" data-key="${l.id}"${l.task ? ` data-act="select" data-task="${l.task}" title="查看 ${l.task}"` : ''}><time>${fmtMET(l.t)}</time><span class="la">${a ? glyph(a.glyph) + `<span>${a.role}</span>` : '<span>系统</span>'}</span><span class="lt">${l.task || '·'}</span><span class="lx">${esc(l.text)}</span></div>`;
+}
+function liveRow(k) {
+  const a = AGENT_BY[k.agent], last = lastLog(k.id), pz = livePaused();
+  return `<div class="log live${S.sel === k.id ? ' hl' : ''}" data-key="live-${k.id}" data-act="select" data-task="${k.id}" title="查看 ${k.id}"><time data-live="met:0">${fmtMET(S.run.time)}</time><span class="la">${glyph(a.glyph)}<span>${a.role}</span></span><span class="lt">${k.id}</span><span class="lx">${pz ? '已暂停 ' : '<i class="dots"></i>'}${last ? esc(last.text) : '正在读取上游交付物…'}<em class="tok" data-live="toks:${k.id}">${fmtTok(k.tokens)} tok</em></span></div>`;
+}
+function logHTML() {
+  let h = '';
+  for (const l of S.logs) if (logPass(l.agent)) h += logRow(l);
+  if (S.run.phase !== 'blocked') for (const k of S.tasks) if (k.status === 'running' && logPass(k.agent)) h += liveRow(k);
+  if (!h) return `<div class="pane-empty" data-key="pe">${icon('empty')}<b>尚无执行日志</b><span>${S.focus === 'overview' ? '点击「开始任务」后，各 Agent 的执行步骤会实时出现在这里' : `${AGENT_BY[S.focus].name} 还没有产生日志，接到任务后会显示在这里`}</span></div>`;
+  return `<div class="log-list" data-key="ll">${h}</div>`;
+}
+
+/* ═════════════════════════ stream: messages ═════════════════════════ */
+function msgCard(m) {
+  const a = AGENT_BY[m.from], to = m.to.includes('*') ? '全体 Agent' : m.to.map(id => AGENT_BY[id].name).join('、'), k = m.task ? T(m.task) : null;
+  return `<article class="msg m-${m.level}${k && S.sel === k.id ? ' hl' : ''}" data-key="${m.id}"><header>${glyph(a.glyph)}<b>${a.name}</b><span class="arr">→</span><span class="to">${to}</span><time>${fmtMET(m.t)}</time></header><p>${esc(m.text)}${k ? ` <button class="link" data-act="select" data-task="${k.id}" title="查看 ${k.id}">${sg(k)}${k.id} · ${esc(k.title)}</button>` : ''}</p></article>`;
+}
+function msgHTML() {
+  let h = '';
+  for (const m of S.msgs) if (S.focus === 'overview' || m.from === S.focus || m.to.includes('*') || m.to.includes(S.focus)) h += msgCard(m);   // a broadcast concerns every Agent
+  if (!h) return `<div class="pane-empty" data-key="pe">${icon('empty')}<b>尚无协作消息</b><span>${S.focus === 'overview' ? 'Agent 之间的交接、提问与评审意见会显示在这里' : `没有与 ${AGENT_BY[S.focus].name} 相关的协作消息`}</span></div>`;
+  return `<div class="msgs" data-key="ml">${h}</div>`;
+}
+
+/* ═════════════════════════ stream: timeline ═════════════════════════ */
+let TL = { axisMax: 45 };
+const attOf = id => { const [tid, n] = id.split('-'); const k = T(tid); return k && k.attempts.find(a => a.n === +n); };
+const evById = id => S.events.find(e => e.id === id);
+const segL = at => (at.start / TL.axisMax * 100).toFixed(3) + '%';          // same formula for a segment's left edge in the template and in live()
+const segW = at => ((S.run.time - at.start) / TL.axisMax * 100).toFixed(3) + '%';
+const bandL = e => (e.t / TL.axisMax * 100).toFixed(3) + '%';
+const bandW = e => ((S.run.time - e.t) / TL.axisMax * 100).toFixed(3) + '%';
+const nowLeft = () => (S.run.time / TL.axisMax * 100).toFixed(3) + '%';
+const evIcon = kind => icon({ runstart: 'play', resume: 'play', unblocked: 'play', pause: 'pause', retry: 'retry', fail: 'x', blocked: 'alert', skip: 'flag', complete: 'check' }[kind] || 'flag');
+function tlHTML() {
+  const labW = MQ.matches ? 78 : 104, paneW = stBodyEl.clientWidth || 640;
+  const axisMax = Math.max(Math.ceil(CP.total * 1.15), Math.ceil((S.run.time + 3) / 5) * 5);
+  const trackW = Math.max(paneW - labW - 16, axisMax * (MQ.matches ? 7.5 : 9));
+  TL = { axisMax };
+  const px = t => (t / axisMax * 100).toFixed(3) + '%';
+  const stepT = [5, 10, 15, 30, 60, 120].find(s => axisMax / s <= trackW / 60) || 120;
+  let ticks = '';
+  for (let t = 0; t <= axisMax + 1e-6; t += stepT) ticks += `<span class="tick" style="${st({ left: px(t) })}">${t}s</span>`;
+  const evCls = { runstart: 'run', resume: 'run', pause: 'pause', retry: 'retry', fail: 'fail', blocked: 'fail', skip: 'pause', complete: 'ok' };   // "unblocked" shares its timestamp with "retry"
+  let evs = '';
+  for (const e of S.events) if (evCls[e.kind]) evs += `<i class="ev ${evCls[e.kind]}" data-key="${e.id}" style="${st({ left: 'max(7px, ' + px(e.t) + ')' })}" title="${fmtMET(e.t)} · ${esc(e.label)}">${evIcon(e.kind)}</i>`;
+  let rows = '';
+  for (const a of AGENTS) {
+    let segs = '';
+    for (const k of S.tasks) if (k.agent === a.id) for (const at of k.attempts) {
+      const run = at.result === 'running', end = at.end ?? S.run.time;
+      const cls = run ? (livePaused() ? 'ts-paused' : 'ts-running') : at.result === 'failed' ? 'ts-failed' : at.result === 'skipped' ? 'ts-skip' : 'ts-done';
+      segs += `<button class="tseg ${cls}${S.sel === k.id ? ' is-sel' : ''}" data-key="${k.id}-${at.n}" data-act="select" data-task="${k.id}" style="${st({ left: px(at.start), width: run ? segW(at) : ((end - at.start) / axisMax * 100).toFixed(3) + '%' })}"${run ? ` data-live="segw:${k.id}-${at.n}"` : ''} title="${k.id} ${esc(k.title)} · 第 ${at.n} 次 · ${fmtMET(at.start)} 起，用时 ${fmtDur(end - at.start)}">${k.id}</button>`;
+    }
+    rows += `<div class="tl-row" data-key="r-${a.id}"><div class="tl-lab${S.focus === a.id ? ' is-focus' : ''}">${glyph(a.glyph)}<span>${a.name}</span></div><div class="tl-trk">${segs}</div></div>`;
+  }
+  let bands = '', chips = '', cursor = -1e9;
+  const labelWidth = s => [...s].reduce((w, ch) => w + (ch.charCodeAt(0) > 255 ? 9.5 : 5.8), 11);   // rough width of a label chip
+  const band = (kind, close, cls, label) => {
+    for (let i = 0; i < S.events.length; i++) {
+      const e = S.events[i];
+      if (e.kind !== kind) continue;
+      let end = null;
+      for (let j = i + 1; j < S.events.length; j++) if (S.events[j].kind === close) { end = S.events[j].t; break; }
+      const to = end ?? S.run.time;
+      if (to - e.t < 0.3) continue;
+      e.bandLabel = label;
+      const open = end == null, text = `${label} ${fmtDur(to - e.t)}`;
+      bands += `<div class="band ${cls}" data-key="b-${e.id}" style="${st({ left: px(e.t), width: open ? bandW(e) : ((to - e.t) / axisMax * 100).toFixed(3) + '%' })}"></div>`;
+      const x = Math.max(e.t / axisMax * trackW, cursor + 8);            // nudged right when it would run into the previous label
+      cursor = x + labelWidth(text);
+      chips += `<span class="tchip ${cls}" data-key="c-${e.id}" style="${st({ left: x.toFixed(1) + 'px' })}"><span${open ? ` data-live="bandd:${e.id}"` : ''}>${text}</span></span>`;
+    }
+  };
+  band('blocked', 'unblocked', 'blk', '等待介入');
+  band('pause', 'resume', 'pau', '已暂停');
+  return `<div class="tl" data-key="tl" style="${st({ width: Math.round(labW + trackW + 16) + 'px' })}"><div class="tl-grid" data-key="tg" style="${st({ 'grid-template-columns': labW + 'px ' + trackW + 'px' })}"><div class="tl-c"></div><div class="tl-axis" data-key="ax">${ticks}</div><div class="tl-c"></div><div class="tl-ev">${evs}</div><div class="tl-c"></div><div class="tl-ann" data-key="ann">${chips}</div>${rows}</div><div class="tl-ov" data-key="ov" style="${st({ left: labW + 'px', width: trackW + 'px' })}">${bands}<i class="now${S.run.phase === 'done' ? ' off' : ''}" data-live="now:0" style="${st({ left: nowLeft() })}"></i></div></div>${S.run.phase === 'idle' ? `<div class="tl-hint" data-key="hint">尚未开始 · 开始任务后，各 Agent 的执行区间会绘制在这里</div>` : ''}`;
+}
+function stBodyHTML() {
+  return `<div class="pane${S.tab === 'log' ? ' on' : ''}" data-key="p-log" role="tabpanel">${logHTML()}</div><div class="pane${S.tab === 'msg' ? ' on' : ''}" data-key="p-msg" role="tabpanel">${msgHTML()}</div><div class="pane${S.tab === 'tl' ? ' on' : ''}" data-key="p-tl" role="tabpanel">${tlHTML()}</div>`;
+}
+function renderStream() {
+  streamEl.classList.toggle('collapsed', S.collapsed);
+  morph(stHeadEl, stHeadHTML());
+  morph(stBodyEl, stBodyHTML());
+}
+
+/* ═════════════════════════ inspector ═════════════════════════ */
+const inspKind = () => S.sel ? 'task' : S.focus === 'overview' ? 'ovw' : 'agent';
+const kv = (t, v) => `<dt>${t}</dt><dd>${v}</dd>`;
+const sec = (title, n, inner, key) => `<section class="sec" data-key="${key || title}"><h4>${title}${n != null ? `<span>${n}</span>` : ''}</h4>${inner}</section>`;
+function rowRight(k) {
+  if (k.status === 'running') return pctOf(k);
+  if (k.status === 'done') return fmtDur(sum(k.attempts, a => a.end - a.start));
+  if (k.status === 'failed') return '失败';
+  if (k.status === 'skipped') return '跳过';
+  return blocked(k) ? '受阻' : ready(k) ? '就绪' : '排队';
+}
+function taskRowHTML(k) {
+  const run = k.status === 'running';
+  return `<button class="trow s-${k.status}${k.status === 'queued' && blocked(k) ? ' is-blocked' : ''}${S.sel === k.id ? ' is-sel' : ''}" data-key="${k.id}" data-act="select" data-task="${k.id}">${sg(k)}<span class="tr-id">${k.id}</span><span class="tr-t">${esc(k.title)}</span><span class="tr-r"${run ? ` data-live="pct:${k.id}"` : ''}>${rowRight(k)}</span><i class="tr-bar"${run ? ` data-live="bar:${k.id}"` : ''} style="${st({ width: barW(k.progress) })}"></i></button>`;
+}
+function incidentHTML(k, key) {
+  const blk = S.tasks.filter(t => t.status === 'queued' && blocked(t)).length;
+  return `<section class="incident" data-key="${key}"><div class="inc-h">${icon('alert')}${k.id} ${esc(k.title)} 执行失败</div><div class="inc-t">${esc(k.error.title)}</div><div class="inc-d">${esc(k.error.detail)}<br>下游 ${blk} 个任务因此受阻，重试成功后会自动继续执行。</div><div class="inc-a">${retryBtnHTML(k, 'i-' + key, 'solid')}</div></section>`;
+}
+function stepsHTML(k) {
+  const ls = S.logs.filter(l => l.task === k.id);
+  if (!ls.length) return `<div class="empty-s" data-key="es">${icon('empty')}尚未开始执行</div>`;
+  let h = '<div class="steps">';
+  for (const at of k.attempts) {
+    const res = at.result === 'running' ? ['进行中', 'run'] : at.result === 'failed' ? ['失败', 'bad'] : at.result === 'skipped' ? ['已跳过', 'run'] : ['成功', 'ok'];
+    h += `<div class="st-div" data-key="d-${at.n}"><span>第 ${at.n} 次尝试</span><b class="${res[1]}">${res[0]} · ${fmtDur((at.end ?? S.run.time) - at.start)}</b></div>`;
+    for (const l of ls) if (l.attempt === at.n) h += `<div class="log l-${l.level}" data-key="${l.id}"><time>${fmtMET(l.t)}</time><span class="lx">${esc(l.text)}</span></div>`;
+    if (at.result === 'running') { const last = ls[ls.length - 1]; h += `<div class="log live" data-key="ls"><time data-live="met:0">${fmtMET(S.run.time)}</time><span class="lx">${livePaused() ? '已暂停' : '<i class="dots"></i>'}${last ? esc(last.text) : '正在读取上游交付物…'}<em class="tok" data-live="toks:${k.id}">${fmtTok(k.tokens)} tok</em></span></div>`; }
+  }
+  return h + '</div>';
+}
+function taskDetailHTML() {
+  const k = T(S.sel), a = AGENT_BY[k.agent], run = k.status === 'running';
+  const stc = k.status === 'queued' && blocked(k) ? 'blocked' : run && livePaused() ? 'paused' : k.status;
+  let h = `<div class="t-head" data-key="th">${sg(k, 'sg-lg')}<div class="th-m"><div class="th-k">${k.id} · ${a.name}</div><h3>${esc(k.title)}</h3></div><span class="pill s-${stc}"><i></i>${taskLabel(k)}</span></div>`;
+  if (run || k.status === 'failed') h += `<div class="t-prog" data-key="prog"><div class="tp-r"><span>${run ? '执行进度' : '失败时进度'}</span><b data-live="pct:${k.id}">${pctOf(k)}</b></div><div class="bar"><i class="s-${stc}" data-live="bar:${k.id}" style="${st({ width: barW(k.progress) })}"></i></div></div>`;
+  h += `<dl class="kv" data-key="kv">${kv('状态', taskLabel(k))}${kv('尝试', k.attempt + ' 次')}${kv('用时', `<span data-live="el:${k.id}">${fmtDur(elapsed(k))}</span>`)}${kv('Token', `<span data-live="tok:${k.id}">${fmtTok(k.tokens)}</span>`)}${k.startedAt != null ? kv('开始', fmtMET(k.startedAt)) : ''}${k.endedAt != null ? kv('结束', fmtMET(k.endedAt)) : ''}</dl>`;
+  if (k.error) h += incidentHTML(k, 'tinc');
+  h += `<p class="t-desc" data-key="desc">${esc(k.def.desc)}</p>`;
+  const ups = k.deps.map(T), dns = [...k.down].map(T);
+  h += sec('上游依赖', ups.length, ups.length ? ups.map(taskRowHTML).join('') : `<div class="empty-s" data-key="e0">${icon('check')}没有前置任务，可直接开始</div>`, 'up');
+  h += sec('下游影响', dns.length, dns.length ? dns.map(taskRowHTML).join('') : `<div class="empty-s" data-key="e0">${icon('flag')}末端任务，没有下游依赖</div>`, 'down');
+  h += sec('执行步骤', k.attempt ? k.attempt + ' 次尝试' : null, stepsHTML(k), 'steps');
+  h += sec('交付物', null, `<p class="t-desc">${esc(k.def.deliv)}</p>`, 'deliv');
+  return h;
+}
+function agentDetailHTML() {
+  const a = AGENT_BY[S.focus], i = agentInfo(a.id);
+  const list = i.ks.filter(k => S.filter === 'all' || k.status === S.filter);
+  let h = `<div class="a-head" data-key="ah">${glyph(a.glyph, 'ah-g')}<div><h3>${a.name}</h3><div class="sub">${a.role} · ${i.closed}/${i.total} 任务已结项</div></div><span class="pill s-${i.state}"><i></i>${i.label}</span></div><p class="t-desc" data-key="d">${esc(a.desc)}</p>`;
+  h += `<dl class="kv" data-key="kv">${kv('Token', `<span data-live="atok:${a.id}">${fmtTok(i.tokens)} tok</span>`)}${kv('累计执行', `<span data-live="abz:${a.id}">${fmtDur(i.busyT)}</span>`)}${kv('失败任务', i.failed.length + ' 个')}</dl>`;
+  if (i.running) h += sec('当前任务', null, taskRowHTML(i.running), 'cur');
+  h += sec('任务', i.ks.length, list.length ? list.map(taskRowHTML).join('') : `<div class="empty-s" data-key="e0">${icon('empty')}没有「${filterLabel(S.filter)}」的任务</div>`, 'list');
+  h += `<button class="btn ghost w" data-act="viewlog" data-key="vl">${icon('pulse')}在日志中查看 ${a.name}</button>`;
+  return h;
+}
+function legendHTML() {
+  const c = counts();
+  return FILTERS.filter(f => f[0] !== 'all' && (f[0] !== 'skipped' || c.skipped || S.filter === 'skipped')).map(([id, lab]) => `<button class="lg" data-key="lg-${id}" data-act="filter" data-filter="${id}" aria-pressed="${S.filter === id}" title="在任务图中只看「${lab}」的任务"><i class="d s-${id}"></i>${lab}<b>${c[id]}</b></button>`).join('');
+}
+function arowHTML(a) {
+  const i = agentInfo(a.id);
+  return `<button class="arow s-${i.state}${S.focus === a.id ? ' is-on' : ''}" data-key="${a.id}" data-act="focus" data-agent="${a.id}"><span class="ag-g">${glyph(a.glyph)}</span><b>${a.name}</b><span class="as">${i.label}</span><span class="am" data-live="atok:${a.id}">${fmtTok(i.tokens)} tok</span></button>`;
+}
+const speedHTML = () => [1, 2, 4].map(v => `<button data-act="speed" data-v="${v}" aria-pressed="${S.run.speed === v}" title="模拟速度 ${v}×">${v}×</button>`).join('');
+function settingsHTML() {
+  const locked = T('T07').attempt >= 1;
+  return `<section class="sec" data-key="set"><h4>运行设置</h4><div class="setrow"><span>模拟速度<small>执行、计时与 Token 消耗同步加快</small></span><div class="segctl" role="group" aria-label="模拟速度">${speedHTML()}</div></div><div class="setrow"><span>故障注入<small>${locked ? '本次运行已生效，重置后可调整' : 'T07「工作区切换器」首次执行时模拟一次失败'}</small></span><button class="sw" role="switch" aria-checked="${S.run.faults}" aria-label="故障注入" data-act="faults"${locked ? ' disabled' : ''}><i></i></button></div></section>`;
+}
+function ovwHTML() {
+  const s = runState(), c = counts(), f = failedTasks()[0];
+  let h = `<section class="hero" data-key="hero"><div class="hero-top"><div><div class="micro">总体进度</div><div class="big"><b data-live="tpct:0">${totalPctText()}</b><small>${c.done + c.skipped}/${c.all} 结项</small></div></div><div class="hero-r"><span class="pill s-${s}"><i></i>${RUN_LABEL[s]}</span><div class="pmeta" data-live="elapsed:0">用时 ${fmtMET(S.run.time)}</div></div></div><div class="bar"><i class="s-${s}" data-live="tbar:0" style="${st({ width: barW(totalPct()) })}"></i></div><div class="legend">${legendHTML()}</div></section>`;
+  h += `<section class="mb" data-key="mb"><h3>${MISSION.name}</h3><p>${MISSION.brief}</p><div class="pmeta">${MISSION.meta} · ${N} 任务 · ${STAGES} 阶段 · 关键路径 ${fmtDur(CP.total)}</div></section>`;
+  if (f) h += incidentHTML(f, 'inc');
+  if (s === 'idle') h += `<section class="start" data-key="start"><h3>计划已就绪</h3><p>${N} 个任务已排好依赖，5 个 Agent 待命。开始后将按依赖关系自动推进，出现失败时可以重试。</p><button class="btn solid w" data-act="start" data-key="go">${icon('play')}开始任务</button></section>`;
+  if (s === 'done') {
+    const retries = sum(S.tasks, k => Math.max(0, k.attempt - 1)), tok = sum(S.tasks, k => k.tokens);
+    h += `<section class="done" data-key="done"><div class="dc-h">${icon('check')}任务完成</div><div class="dc-g"><div><span>总用时</span><b>${fmtMET(S.run.time)}</b></div><div><span>结项</span><b>${c.done + c.skipped}/${c.all}</b></div><div><span>重试</span><b>${retries} 次</b></div><div><span>Token 合计</span><b>${fmtInt(tok)}</b></div></div><button class="btn ghost w" data-act="rerun">${icon('retry')}重新运行</button></section>`;
+  }
+  h += sec('Agents', AGENTS.length, AGENTS.map(arowHTML).join(''), 'ags') + settingsHTML();
+  return h;
+}
+function inspHTML() {
+  const kind = inspKind(), a = S.focus === 'overview' ? null : AGENT_BY[S.focus];
+  const back = kind === 'ovw' ? '' : `<button class="ibk" data-act="back" data-key="bk">${icon('left')}${kind === 'task' ? a.name : '任务总览'}</button>`;
+  return `<i class="insp-grip" aria-hidden="true"></i><div class="insp-head" data-key="ih">${back}<span class="ih-k">${{ ovw: 'Mission', agent: 'Agent', task: 'Task' }[kind]}</span><button class="insp-x" data-act="sheet-close" aria-label="关闭详情">${icon('x')}</button></div><div class="insp-body" data-key="ibody"><div class="ib" data-key="${kind}">${kind === 'ovw' ? ovwHTML() : kind === 'agent' ? agentDetailHTML() : taskDetailHTML()}</div></div>`;
+}
+function renderInspector() {
+  morph(inspEl, inspHTML());
+}
+
+/* ═════════════════════════ render loop ═════════════════════════ */
+let LIVE = [];
+function liveVal(kind, id) {
+  const t = S.run.time;
+  switch (kind) {
+    case 'met': return ['t', fmtMET(t)];
+    case 'elapsed': return ['t', '用时 ' + fmtMET(t)];
+    case 'pct': return ['t', pctOf(T(id))];
+    case 'bar': return ['s', { width: barW(T(id).progress) }];
+    case 'tok': return ['t', fmtTok(T(id).tokens)];
+    case 'toks': return ['t', fmtTok(T(id).tokens) + ' tok'];
+    case 'el': return ['t', fmtDur(elapsed(T(id)))];
+    case 'atok': return ['t', fmtTok(agentInfo(id).tokens) + ' tok'];
+    case 'abz': return ['t', fmtDur(agentInfo(id).busyT)];
+    case 'tpct': return ['t', totalPctText()];
+    case 'tbar': return ['s', { width: barW(totalPct()) }];
+    case 'now': return ['s', { left: nowLeft() }];
+    case 'segw': { const at = attOf(id); return at ? ['s', { left: segL(at), width: segW(at) }] : null; }
+    case 'bandw': { const e = evById(id); return e ? ['s', { left: bandL(e), width: bandW(e) }] : null; }
+    case 'bandd': { const e = evById(id); return e ? ['t', e.bandLabel + ' ' + fmtDur(t - e.t)] : null; }
+  }
+  return null;
+}
+function live() {                      // per-frame: only the numbers that move (progress, clock, token counts)
+  for (const el of LIVE) {
+    const k = el.dataset.live.split(':');          // read every frame: morph reuses one element for the next task, so the key changes
+    const v = liveVal(k[0], k[1]);
+    if (!v) continue;
+    if (v[0] === 's') {                            // style: touch only the properties that move, never the whole attribute
+      const key = v[1].left + '|' + v[1].width;
+      if (el._v === key) continue;
+      el._v = key;
+      for (const p in v[1]) if (el.style.getPropertyValue(p) !== v[1][p]) el.style.setProperty(p, v[1][p]);
+    } else {                                      // text: replace the element's own leading text, never its child elements
+      if (el._v === v[1]) continue;
+      el._v = v[1];
+      const tn = el.firstChild;
+      if (el.childNodes.length > 1 && tn && tn.nodeType === 3) tn.nodeValue = v[1]; else el.textContent = v[1];
+    }
+  }
+}
+function syncTabbar() {
+  $$('.tabbar button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.mtab === body.dataset.mtab)));
+  const bad = failedTasks().length > 0;
+  $$('.tabbar button').forEach(b => { const n = b.querySelector('.nd'); if (n) n.hidden = !bad || b.dataset.mtab === body.dataset.mtab; });
+}
+function activePane() { return $('.pane.on', stBodyEl); }
+function followScroll() {
+  if (S.tab === 'tl' || !S.follow) return;
+  const p = activePane();
+  if (p) p.scrollTop = p.scrollHeight;
+}
+function region(name, fn) { try { fn(); } catch (err) { console.error('[render]', name, err); } }
+function renderAll() {
+  region('header', renderHeader);
+  region('banner', renderBanner);
+  region('agents', () => morph(railEl, railHTML()));
+  region('graph', renderGraph);
+  region('stream', renderStream);
+  region('inspector', renderInspector);
+  region('tabbar', syncTabbar);
+  LIVE = $$('[data-live]');
+  const ib = $('.insp-body', inspEl);
+  if (ib && ib._k !== inspKind()) { ib._k = inspKind(); ib.scrollTop = 0; }
+  followScroll();
+  if (S.scrollSel && LAY && LAY.narrow && S.sel) { gwrap.scrollTop = Math.max(0, T(S.sel).y - gwrap.clientHeight * 0.38); S.scrollSel = false; }
+  if (S.tab === 'tl' && MQ.matches && S.tlStick !== false) { const p = activePane(); if (p) p.scrollLeft = p.scrollWidth; }
+}
+
+/* ═════════════════════════ hand-off pulses: a light travelling along an edge when a task consumes an upstream result ═════════════════════════ */
+const pulses = [];
+function spawnPulse(from, to) {
+  const g = LAY && LAY.edges && LAY.edges[from + '>' + to];
+  if (!g || RM) return;
+  const c = document.createElementNS(SVGNS, 'circle');
+  c.setAttribute('r', '3.2'); c.setAttribute('class', 'pulse'); c.setAttribute('opacity', '0');
+  const layer = graphEl.querySelector('.pulses');
+  if (!layer) return;
+  layer.appendChild(c);
+  pulses.push({ c, g: g.p, t0: performance.now() + pulses.length * 90, dur: 820 });
+}
+function clearPulses() { pulses.length = 0; const l = graphEl.querySelector('.pulses'); if (l) l.textContent = ''; }
+function drawPulses(now) {
+  for (let i = pulses.length - 1; i >= 0; i--) {
+    const p = pulses[i], u = (now - p.t0) / p.dur;
+    if (u < 0) continue;
+    if (u >= 1) { p.c.remove(); pulses.splice(i, 1); continue; }
+    const e = u * u * (3 - 2 * u), m = 1 - e, q = p.g;
+    const x = m * m * m * q[0] + 3 * m * m * e * q[2] + 3 * m * e * e * q[4] + e * e * e * q[6];
+    const y = m * m * m * q[1] + 3 * m * m * e * q[3] + 3 * m * e * e * q[5] + e * e * e * q[7];
+    p.c.setAttribute('cx', x.toFixed(1)); p.c.setAttribute('cy', y.toFixed(1));
+    p.c.setAttribute('opacity', (Math.sin(u * Math.PI) * 0.95).toFixed(2));
+  }
+}
+
+/* ═════════════════════════ stream height ═════════════════════════ */
+const WIDE_TABS = 300;                  // px the collaboration feed and the timeline need to be readable
+const GRAPH_MIN = 396;                    // px the graph needs for eight stages at their minimum size
+/* The panel's height is min(what is wanted, what the window can spare): --stream-h is the wanted height (default,
+   raised for the wide views, or dragged by the user); --stream-cap keeps GRAPH_MIN for the graph no matter how the
+   window, the banner or the tabs change. Laid out by CSS, so it costs nothing per frame. */
+function updateStreamCap() {
+  if (MQ.matches) return;
+  const cap = Math.max(110, centerEl.clientHeight - gheadEl.offsetHeight - GRAPH_MIN);
+  document.documentElement.style.setProperty('--stream-cap', Math.round(cap) + 'px');
+}
+function fitStream() {
+  if (MQ.matches || S.userH) return;
+  const root = document.documentElement.style;
+  const cur = parseFloat(getComputedStyle(streamEl).height) || 0;
+  if (S.tab !== 'log' && cur < WIDE_TABS) {
+    if (!S.hRestore) S.hRestore = getComputedStyle(document.documentElement).getPropertyValue('--stream-h').trim() || '196px';
+    root.setProperty('--stream-h', WIDE_TABS + 'px');
+  } else if (S.tab === 'log' && S.hRestore) {
+    root.setProperty('--stream-h', S.hRestore);
+    S.hRestore = null;
+  }
+}
+
+/* ═════════════════════════ toasts ═════════════════════════ */
+function toast(type, title, sub, act) {
+  const ms = type === 'error' ? 8000 : 4500;
+  const el = document.createElement('div');
+  el.className = 'toast t-' + type;
+  el.innerHTML = `${icon(type === 'error' ? 'alert' : type === 'ok' ? 'check' : 'pulse')}<div class="tx"><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>${act ? `<button class="tact" data-act="${act.act}" data-task="${act.task || ''}">${esc(act.label)}</button>` : ''}<button class="tx2" data-act="toast-x" aria-label="关闭通知">${icon('x')}</button><i class="tbar" style="${st({ 'animation-duration': ms + 'ms' })}"></i>`;
+  toastsEl.appendChild(el);
+  el._kill = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 260); };
+  setTimeout(el._kill, ms);
+  while (toastsEl.children.length > 4) toastsEl.firstChild.remove();
+  return el;
+}
+function clearToasts() { [...toastsEl.children].forEach(t => t._kill && t._kill()); }
+
+/* ═════════════════════════ actions ═════════════════════════ */
+function announce() { srEl.textContent = '运行状态：' + RUN_LABEL[runState()]; }
+const openSheet = () => body.classList.add('sheet');
+const toGraphView = () => { if (MQ.matches) { body.dataset.mtab = 'graph'; closeSheet(); } };      // a fresh run is watched on the graph
+const closeSheet = () => body.classList.remove('sheet');
+function selectTask(id) {
+  const k = T(id);
+  if (!k) return;
+  S.sel = id; S.focus = k.agent;
+  if (MQ.matches) { openSheet(); S.scrollSel = true; }
+  S.dirty = true;
+}
+const ACT = {
+  start() { start(); S.dirty = true; },
+  pause() { pause(); S.dirty = true; },
+  resume() { resume(); S.dirty = true; },
+  rerun() { rerun(); relayout(); clearToasts(); toGraphView(); S.dirty = true; },
+  reset() { reset(); relayout(); clearToasts(); toGraphView(); toast('info', '运行已重置', '所有任务回到排队状态'); S.dirty = true; },
+  retry(el) { retry(T(el.dataset.task)); },
+  speed(el) { S.run.speed = +el.dataset.v; S.dirty = true; },
+  faults() { S.run.faults = !S.run.faults; S.dirty = true; },
+  overview() { S.focus = 'overview'; S.sel = null; if (MQ.matches) openSheet(); S.dirty = true; },
+  focus(el) { S.focus = el.dataset.agent; S.sel = null; if (MQ.matches) openSheet(); S.dirty = true; },
+  select(el) { selectTask(el.dataset.task); },
+  back() { if (S.sel) S.sel = null; else S.focus = 'overview'; S.dirty = true; },
+  'clear-focus'() { S.focus = 'overview'; S.sel = null; S.dirty = true; },
+  filter(el) { S.filter = el.dataset.filter; S.dirty = true; },
+  tab(el) {
+    S.tab = el.dataset.tab;
+    if (S.tab === 'msg') S.msgNew = 0;
+    if (S.tab !== 'tl') S.follow = true;
+    S.collapsed = false;                // picking a tab always reveals the panel
+    fitStream();
+    S.dirty = true;
+  },
+  mtab(el) { body.dataset.mtab = el.dataset.mtab; closeSheet(); S.dirty = true; },
+  'sheet-close'() { closeSheet(); },
+  reopen() { if (MQ.matches) openSheet(); },
+  'banner-hide'() { S.bannerHidden = true; S.dirty = true; },
+  jump() { S.follow = true; followScroll(); S.dirty = true; },
+  fold() { S.collapsed = !S.collapsed; S.dirty = true; },
+  viewlog() {
+    S.tab = 'log'; S.follow = true;
+    if (MQ.matches) { body.dataset.mtab = 'activity'; closeSheet(); }
+    S.collapsed = false;
+    fitStream();
+    S.dirty = true;
+  },
+  'toast-x'(el) { const t = el.closest('.toast'); if (t && t._kill) t._kill(); },
+};
+
+/* ═════════════════════════ events ═════════════════════════ */
+function bind() {
+  document.addEventListener('click', e => {
+    const el = e.target instanceof Element ? e.target.closest('[data-act]') : null;
+    if (!el || el.disabled) return;
+    const fn = ACT[el.dataset.act];
+    if (fn) fn(el, e);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const onNode = e.target instanceof Element && e.target.classList.contains('node');
+    if (onNode && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); ACT.select(e.target); return; }
+    const inCtl = e.target instanceof Element && !!e.target.closest('button,[role=button],a,input,select,textarea');
+    if (e.key === ' ' && !inCtl) { e.preventDefault(); primaryAction(); S.dirty = true; }
+    else if ((e.key === 'r' || e.key === 'R') && !inCtl) retry(failedTasks()[0]);
+    else if (e.key === 'Escape') {
+      if (body.classList.contains('sheet')) closeSheet();
+      else if (S.sel || S.focus !== 'overview') { S.sel = null; S.focus = 'overview'; S.dirty = true; }
+    }
+  });
+  stBodyEl.addEventListener('scroll', e => {         // scroll events do not bubble → listen in capture phase
+    const p = e.target.closest && e.target.closest('.pane');
+    if (!p) return;
+    if (S.tab === 'tl') { S.tlStick = p.scrollLeft + p.clientWidth >= p.scrollWidth - 48; return; }
+    const b = p.scrollHeight - p.scrollTop - p.clientHeight < 28;
+    if (b !== S.follow) { S.follow = b; S.dirty = true; }
+  }, true);
+  fitStream();
+  let drag = null;                                     // drag the stream's top edge to resize it (desktop)
+  stGrip.addEventListener('pointerdown', e => {
+    if (MQ.matches) return;
+    drag = { y: e.clientY, h: streamEl.offsetHeight };
+    document.documentElement.style.setProperty('--stream-h', drag.h + 'px');   // start from the height actually shown (it may have been capped)
+    stGrip.setPointerCapture(e.pointerId);
+    body.classList.add('dragging');
+  });
+  stGrip.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const nh = clamp(drag.h + (drag.y - e.clientY), 110, Math.max(110, gwrap.clientHeight + streamEl.offsetHeight - GRAPH_MIN));
+    document.documentElement.style.setProperty('--stream-h', Math.round(nh) + 'px');
+    S.hRestore = null; S.userH = true;                // an explicit size always wins over the automatic one
+    S.collapsed = false;
+    streamEl.classList.remove('collapsed');
+  });
+  const endDrag = () => { if (!drag) return; drag = null; body.classList.remove('dragging'); S.dirty = true; };
+  stGrip.addEventListener('pointerup', endDrag);
+  stGrip.addEventListener('pointercancel', endDrag);
+  MQ.addEventListener('change', () => { body.classList.toggle('m', MQ.matches); closeSheet(); S.dirty = true; });
+  window.addEventListener('resize', updateStreamCap);
+  new ResizeObserver(() => { if (LAY) { relayout(); renderGraph(); } }).observe(gwrap);
+  document.addEventListener('visibilitychange', () => { last = performance.now(); });
+}
+
+/* ═════════════════════════ frame loop ═════════════════════════ */
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);         // schedule first: a thrown error in one frame must never stop the clock
+  const rdt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  try {
+    tick(rdt);
+    if (S.dirty) { S.dirty = false; renderAll(); }
+    live();
+    drawPulses(now);
+  } catch (err) {
+    S.dirty = false;
+    console.error(err);
+  }
+}
+
+/* ═════════════════════════ boot ═════════════════════════ */
+function init() {
+  buildTasks();
+  body.classList.toggle('m', MQ.matches);
+  $('.brand').insertAdjacentHTML('afterbegin', glyph('brand'));
+  $$('.tabbar button').forEach(b => b.insertAdjacentHTML('afterbegin', icon({ graph: 'graph', agents: 'users', activity: 'pulse' }[b.dataset.mtab])));
+  S.collapsed = innerHeight < 720;
+  bind();
+  updateStreamCap();
+  relayout();
+  renderAll();
+  last = performance.now();
+  requestAnimationFrame(frame);
+  setTimeout(() => { body.classList.remove('boot'); graphEl.classList.add('in'); }, RM ? 0 : 700);
+}
+init();
+})();
+</script>
+</body>
+</html>

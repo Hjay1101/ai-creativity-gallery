@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0908">
+<meta name="description" content="引力剧场 Gravity Theatre：一件可以触碰的数字艺术装置。发光的尘埃在三颗引力源之间穿行，移动、点击、拖动，改变它们的轨迹。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0908'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23e8b14a' stroke-opacity='.55'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%23e8b14a'/%3E%3C/svg%3E">
+<title>引力剧场 · Gravity Theatre</title>
+<style>
+:root{
+  --bg:#0a0908;
+  --ink:#f3ece1;
+  --ink-2:rgba(243,236,225,.66);
+  --ink-3:rgba(243,236,225,.4);
+  --line:rgba(243,236,225,.14);
+  --accent:hsl(40 84% 62%);
+  --accent-soft:hsla(40,84%,62%,.16);
+  --ease:cubic-bezier(.76,0,.24,1);
+  --serif:"Georgia","Times New Roman","Songti SC","STSong","SimSun","宋体","Noto Serif CJK SC",serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);overflow:hidden;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+
+/* ---------- stage ---------- */
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:none;touch-action:none}
+.grain{position:fixed;inset:-50%;width:200%;height:200%;pointer-events:none;opacity:.055;z-index:2;animation:grain 1.2s steps(6) infinite}
+@keyframes grain{
+  0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}
+  60%{transform:translate(-2%,-2%)}80%{transform:translate(3%,1%)}100%{transform:translate(0,0)}
+}
+.footlights{position:fixed;left:0;right:0;bottom:0;height:1px;z-index:3;pointer-events:none;
+  background:linear-gradient(90deg,transparent 8%,var(--accent) 50%,transparent 92%);opacity:.5;
+  transition:background 1.2s ease}
+.footlights::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34vh;
+  background:radial-gradient(70% 100% at 50% 100%,var(--accent-soft),transparent 70%);opacity:.28}
+.vignette{position:fixed;inset:0;z-index:1;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 46%,transparent 55%,rgba(0,0,0,.5) 100%)}
+
+/* ---------- intro ---------- */
+.intro{position:fixed;inset:0;z-index:20;display:grid;place-items:center;pointer-events:none}
+.curtain{position:absolute;left:0;width:100%;height:50.3%;background:#13100d;
+  transition:transform 1.9s var(--ease)}
+.curtain::after{content:"";position:absolute;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent 12%,hsla(40,70%,62%,.75) 50%,transparent 88%)}
+.curtain-top{top:0;box-shadow:0 30px 80px -20px rgba(0,0,0,.9)}
+.curtain-top::after{bottom:0}
+.curtain-bottom{bottom:0;box-shadow:0 -30px 80px -20px rgba(0,0,0,.9)}
+.curtain-bottom::after{top:0}
+.intro.open .curtain-top{transform:translateY(-101%)}
+.intro.open .curtain-bottom{transform:translateY(101%)}
+.intro-title{position:relative;z-index:1;text-align:center;
+  transition:opacity 1s ease,transform 1s var(--ease),filter 1s ease}
+.intro.hide .intro-title{opacity:0;transform:translateY(-26px);filter:blur(10px)}
+.intro-kicker{font:10px/1 var(--mono);letter-spacing:.36em;text-transform:uppercase;color:var(--ink-3);
+  opacity:0;animation:rise 1.4s .25s var(--ease) forwards}
+.intro-word{display:flex;justify-content:center;margin:30px 0 24px;
+  font:400 clamp(60px,15vw,176px)/1 var(--serif);letter-spacing:.1em;text-indent:.1em}
+.intro-word span{display:inline-block;opacity:0;transform:translateY(.45em) rotate(1.5deg);filter:blur(12px);
+  animation:charIn 1.6s var(--ease) forwards}
+.intro-sub{font:italic 400 clamp(14px,2.1vw,21px)/1 var(--serif);letter-spacing:.52em;text-indent:.52em;
+  color:var(--ink-2);opacity:0;animation:rise 1.4s 1.15s var(--ease) forwards}
+.intro-rule{width:0;height:1px;margin:26px auto 0;background:var(--accent);
+  animation:rule 1.6s 1.3s var(--ease) forwards}
+@keyframes charIn{to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes rule{to{width:72px}}
+
+/* ---------- act banner ---------- */
+.act-banner{position:fixed;inset:0;z-index:11;display:grid;place-items:center;pointer-events:none;
+  text-align:center;opacity:0}
+.act-banner.show{animation:act 3s var(--ease) forwards}
+.act-banner > div{padding:40px 14vw;background:radial-gradient(closest-side,rgba(8,7,6,.74),rgba(8,7,6,0))}
+.act-banner small{font:10px/1 var(--mono);letter-spacing:.44em;text-indent:.44em;color:var(--accent)}
+.act-banner h3{position:relative;margin:20px 0 18px;font:400 clamp(44px,8.5vw,104px)/1 var(--serif);
+  letter-spacing:.3em;text-indent:.3em}
+.act-banner h3::before,.act-banner h3::after{content:"";position:absolute;top:50%;width:clamp(28px,7vw,88px);height:1px}
+.act-banner h3::before{right:calc(100% + 22px);background:linear-gradient(90deg,transparent,var(--line))}
+.act-banner h3::after{left:calc(100% + 22px);background:linear-gradient(90deg,var(--line),transparent)}
+.act-banner p{font:400 clamp(12px,1.4vw,15px)/1.7 var(--serif);letter-spacing:.2em;color:var(--ink-2)}
+@keyframes act{
+  0%{opacity:0;transform:translateY(18px)}
+  16%{opacity:1;transform:none}
+  70%{opacity:1;transform:none}
+  100%{opacity:0;transform:translateY(-14px)}
+}
+
+/* ---------- corner interface ---------- */
+.brand{position:fixed;top:30px;left:34px;z-index:10;pointer-events:none;
+  opacity:0;transform:translateY(-12px);transition:opacity 1.2s ease .5s,transform 1.2s var(--ease) .5s}
+.brand h2{font:400 23px/1 var(--serif);letter-spacing:.24em}
+.brand h2 i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:12px;
+  vertical-align:3px;box-shadow:0 0 10px var(--accent);transition:background 1.2s ease,box-shadow 1.2s ease}
+.brand p{margin-top:11px;font:9px/1.6 var(--mono);letter-spacing:.26em;text-transform:uppercase;color:var(--ink-3)}
+.readout{position:fixed;top:32px;right:34px;z-index:10;display:flex;gap:30px;pointer-events:none;text-align:right;
+  font:9px/1.4 var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--ink-3);
+  opacity:0;transform:translateY(-12px);transition:opacity 1.2s ease .7s,transform 1.2s var(--ease) .7s}
+.readout b{display:block;margin-top:5px;font:400 13px/1 var(--mono);letter-spacing:.06em;color:var(--ink);
+  font-variant-numeric:tabular-nums}
+.readout b[data-state]{color:var(--accent);transition:color 1.2s ease}
+body.paused .readout b[data-state]{color:var(--ink-2)}
+.hints{position:fixed;left:34px;bottom:34px;z-index:10;display:grid;gap:11px;list-style:none;pointer-events:none;
+  font:11px/1 var(--sans);letter-spacing:.1em;color:var(--ink-3);
+  opacity:0;transform:translateY(12px);transition:opacity 1.2s ease .9s,transform 1.2s var(--ease) .9s}
+.hints li{display:flex;align-items:center;gap:14px}
+.hints kbd{min-width:58px;padding:7px 8px;text-align:center;font:9px/1 var(--mono);letter-spacing:.16em;
+  color:var(--ink-2);border:1px solid var(--line);border-radius:3px}
+.hints .touch{display:none}
+.hints .keys{margin-top:5px;font:9px/1 var(--mono);letter-spacing:.16em;color:var(--ink-3);opacity:.85}
+body.ui-in .brand,body.ui-in .readout,body.ui-in .hints{opacity:1;transform:none}
+
+/* ---------- panel ---------- */
+.panel{position:fixed;right:34px;bottom:34px;z-index:12;width:318px;
+  background:rgba(16,13,10,.74);border:1px solid var(--line);border-radius:10px;
+  -webkit-backdrop-filter:blur(16px) saturate(1.15);backdrop-filter:blur(16px) saturate(1.15);
+  box-shadow:0 40px 90px -36px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.05);
+  opacity:0;transform:translateY(24px);transition:opacity .3s ease,transform .6s var(--ease)}
+body.ui-in .panel{opacity:1;transform:none;animation:panelIn 1.3s var(--ease) 1.1s backwards}
+@keyframes panelIn{from{opacity:0;transform:translateY(110%)}}
+.panel-head{display:flex;align-items:center;justify-content:space-between;width:100%;height:auto;
+  padding:18px 18px 15px;background:none;border:0;cursor:default;text-align:left}
+.panel-head span{font:9px/1 var(--mono);letter-spacing:.28em;text-transform:uppercase;color:var(--ink-3)}
+.panel-head em{font:italic 400 11px/1 var(--serif);letter-spacing:.1em;color:var(--ink-2);
+  transition:color 1.2s ease}
+.panel-head .chev{display:none;width:12px;height:12px;stroke:var(--ink-2);fill:none;stroke-width:1.5;
+  transition:transform .6s var(--ease)}
+.panel-body{padding:0 18px 18px}
+
+.modes{position:relative;display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:20px;
+  border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.modes .thumb{position:absolute;top:0;bottom:0;left:0;width:calc(100%/3);
+  background:linear-gradient(var(--accent-soft),transparent 140%);
+  transition:transform .7s var(--ease)}
+.modes .thumb::after{content:"";position:absolute;left:22%;right:22%;bottom:0;height:1px;background:var(--accent);
+  transition:background 1.2s ease}
+.modes button{position:relative;z-index:1;padding:13px 0 11px;background:none;border:0;cursor:pointer;
+  font:13px/1 var(--sans);letter-spacing:.16em;text-indent:.16em;color:var(--ink-3);transition:color .45s ease}
+.modes button small{display:block;margin-top:6px;font:8px/1 var(--mono);letter-spacing:.2em;text-indent:.2em;opacity:.75}
+.modes button:hover{color:var(--ink-2)}
+.modes button[aria-pressed="true"]{color:var(--ink)}
+.modes button:focus-visible{outline:1px solid var(--accent);outline-offset:-3px}
+
+.ctl{margin-bottom:15px}
+.ctl-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+.ctl-row label{font:11px/1 var(--sans);letter-spacing:.16em;color:var(--ink-2)}
+.ctl-row output{font:11px/1 var(--mono);color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:20px;
+  background:transparent;cursor:pointer;--p:50%}
+input[type=range]::-webkit-slider-runnable-track{height:1px;
+  background:linear-gradient(90deg,var(--accent) var(--p),var(--line) var(--p))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-5.5px;
+  border-radius:50%;background:var(--ink);box-shadow:0 0 0 4px rgba(243,236,225,.07);
+  transition:transform .25s ease,box-shadow .25s ease}
+input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.2);box-shadow:0 0 0 6px var(--accent-soft)}
+input[type=range]:active::-webkit-slider-thumb{transform:scale(.92)}
+input[type=range]::-moz-range-track{height:1px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:1px;background:var(--accent)}
+input[type=range]::-moz-range-thumb{width:12px;height:12px;border:0;border-radius:50%;background:var(--ink)}
+input[type=range]:focus-visible{outline:1px solid var(--accent);outline-offset:2px}
+
+.stepper{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
+.stepper .label{font:11px/1 var(--sans);letter-spacing:.16em;color:var(--ink-2)}
+.step{display:flex;align-items:center;gap:11px}
+.step button{width:26px;height:26px;border:1px solid var(--line);border-radius:50%;background:none;cursor:pointer;
+  font:14px/1 var(--mono);color:var(--ink-2);transition:border-color .3s,color .3s,transform .2s}
+.step button:hover:not(:disabled){border-color:var(--accent);color:var(--ink)}
+.step button:active:not(:disabled){transform:scale(.9)}
+.step button:disabled{opacity:.28;cursor:default}
+.pips{display:flex;gap:7px}
+.pips i{width:6px;height:6px;border-radius:50%;border:1px solid var(--ink-3);transition:all .5s var(--ease)}
+.pips i.on{background:var(--accent);border-color:var(--accent);box-shadow:0 0 9px var(--accent)}
+
+.actions{display:flex;gap:9px}
+.btn{flex:1;display:flex;align-items:center;justify-content:center;gap:9px;height:38px;
+  border:1px solid var(--line);border-radius:6px;background:none;cursor:pointer;
+  font:11px/1 var(--sans);letter-spacing:.22em;text-indent:.22em;
+  transition:border-color .3s,background .3s,color .3s,transform .15s}
+.btn:hover{border-color:rgba(243,236,225,.42);background:rgba(243,236,225,.05)}
+.btn:active{transform:scale(.97)}
+.btn svg{width:11px;height:11px;fill:currentColor;flex:none}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#0b0908}
+.btn.primary:hover{background:#fff;border-color:#fff}
+.btn.primary [data-icon=play]{display:none}
+.btn.primary.is-paused [data-icon=play]{display:block}
+.btn.primary.is-paused [data-icon=pause]{display:none}
+.btn:focus-visible{outline:1px solid var(--accent);outline-offset:3px}
+
+.toggle{display:flex;align-items:center;justify-content:space-between;margin-top:15px;padding-top:15px;
+  border-top:1px solid var(--line);cursor:pointer;user-select:none}
+.toggle span{font:11px/1.4 var(--sans);letter-spacing:.14em;color:var(--ink-2)}
+.toggle span em{display:block;font:italic 400 11px/1.4 var(--serif);letter-spacing:.06em;color:var(--ink-3)}
+.switch{position:relative;flex:none;width:36px;height:19px;border-radius:10px;border:1px solid var(--line);
+  transition:background .5s,border-color .5s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:11px;height:11px;border-radius:50%;
+  background:var(--ink-3);transition:left .5s var(--ease),background .5s}
+.toggle[aria-checked="true"] .switch{background:var(--accent-soft);border-color:var(--accent)}
+.toggle[aria-checked="true"] .switch::after{left:20px;background:var(--accent)}
+.toggle:focus-visible{outline:1px solid var(--accent);outline-offset:4px}
+
+/* ---------- cursor ---------- */
+.cursor{position:fixed;left:0;top:0;z-index:30;width:30px;height:30px;margin:-15px 0 0 -15px;
+  pointer-events:none;transition:width .3s var(--ease),height .3s var(--ease),margin .3s var(--ease),opacity .3s;will-change:transform}
+.cursor::before{content:"";position:absolute;inset:0;border:1px solid rgba(243,236,225,.55);border-radius:50%;
+  transition:border-color .3s,background .3s}
+.cursor::after{content:"";position:absolute;left:50%;top:50%;width:3px;height:3px;margin:-1.5px;
+  border-radius:50%;background:var(--ink)}
+.cursor.press{width:46px;height:46px;margin:-23px 0 0 -23px}
+.cursor.press::before{border-color:var(--accent);background:var(--accent-soft)}
+.cursor.near{width:40px;height:40px;margin:-20px 0 0 -20px}
+.cursor.near::before{border-color:var(--accent)}
+.cursor.drag{width:52px;height:52px;margin:-26px 0 0 -26px}
+.cursor.drag::before{border-color:var(--accent);border-style:dashed;animation:spin 6s linear infinite}
+.cursor.idle{opacity:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ---------- low power: the stage sheds weight when frames run long ---------- */
+body.low-power .grain{animation:none;opacity:.04}
+body.low-power .panel{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(16,13,10,.93)}
+
+/* ---------- reduced motion ---------- */
+body.reduced .grain,body.reduced .cursor.drag::before{animation:none}
+body.reduced *{animation-duration:.001ms!important;animation-delay:0ms!important;transition-duration:.2s!important;transition-delay:0s!important}
+@media (prefers-reduced-motion:reduce){
+  .grain,.cursor.drag::before{animation:none!important}
+}
+
+/* ---------- phone ---------- */
+@media (max-width:760px){
+  .brand{top:calc(20px + env(safe-area-inset-top));left:20px}
+  .brand h2{font-size:19px}
+  .brand p{font-size:8px;margin-top:8px}
+  .readout{display:none}
+  .hints{top:calc(84px + env(safe-area-inset-top));left:20px;bottom:auto;gap:8px;font-size:10px}
+  .hints kbd{min-width:46px;padding:6px;font-size:8px}
+  .hints .mouse{display:none}
+  .hints .touch{display:inline}
+  .hints .keys{display:none}
+  .panel{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));width:auto;transform:translateY(110%)}
+  body.ui-in .panel{transform:translateY(calc(100% - 50px + env(safe-area-inset-bottom)))}
+  body.ui-in .panel.open{transform:none}
+  .panel-head{height:50px;padding:0 18px;cursor:pointer}
+  .panel-head .chev{display:block}
+  .panel.open .chev{transform:rotate(180deg)}
+  .act-banner h3::before,.act-banner h3::after{display:none}
+}
+/* a phone on its side: too short for the full console, so it folds the same way and tightens its spacing */
+@media (max-height:520px) and (min-width:761px){
+  .panel{right:12px;bottom:12px;width:318px;max-height:calc(100vh - 24px);overflow:auto;transform:translateY(110%)}
+  body.ui-in .panel{transform:translateY(calc(100% - 50px))}
+  body.ui-in .panel.open{transform:none}
+  .panel-head{height:50px;padding:0 18px;cursor:pointer}
+  .panel-head .chev{display:block}
+  .panel.open .chev{transform:rotate(180deg)}
+  .panel-body{padding:0 18px 14px}
+  .modes{margin-bottom:12px}
+  .modes button{padding:11px 0 9px}
+  .ctl{margin-bottom:9px}
+  .ctl-row{margin-bottom:4px}
+  .stepper{margin-bottom:10px}
+  .toggle{margin-top:10px;padding-top:10px}
+  .readout{display:none}                        /* the open console would sit on top of it */
+}
+@media (hover:none){
+  .cursor{display:none}
+  #stage{cursor:auto}
+  .hints .mouse{display:none}
+  .hints .touch{display:inline}
+  .hints .keys{display:none}
+}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="引力剧场：受引力源牵引的发光粒子场"></canvas>
+<div class="vignette" aria-hidden="true"></div>
+<div class="grain" id="grain" aria-hidden="true"></div>
+<div class="footlights" aria-hidden="true"></div>
+
+<div class="act-banner" id="actBanner" aria-live="polite">
+  <div>
+    <small id="actKicker">ACT I — ORBIT</small>
+    <h3 id="actTitle">环绕</h3>
+    <p id="actLine">万物沿弧线彼此靠近，又不肯坠落。</p>
+  </div>
+</div>
+
+<header class="brand">
+  <h2><i></i>引力剧场</h2>
+  <p>Gravity Theatre — No. 01</p>
+</header>
+
+<aside class="readout" aria-label="实时读数">
+  <div>帧率<b id="roFps">60</b></div>
+  <div>粒子<b id="roN">0</b></div>
+  <div>能量<b id="roEnergy">000</b></div>
+  <div>状态<b id="roState" data-state>演出中</b></div>
+</aside>
+
+<ul class="hints" aria-label="操作提示">
+  <li><kbd><span class="mouse">移动</span><span class="touch">滑动</span></kbd>光标牵引尘埃</li>
+  <li><kbd><span class="mouse">点击</span><span class="touch">轻触</span></kbd>释放一道脉冲</li>
+  <li><kbd>拖动</kbd>牵引引力源</li>
+  <li class="keys">空格 暂停 · 1 2 3 换幕 · R 重置</li>
+</ul>
+
+<section class="panel" id="panel" aria-label="控制台">
+  <button class="panel-head" id="panelToggle" aria-expanded="false" tabindex="-1">
+    <span>控制台 <em id="panelMode">· 第一幕</em></span>
+    <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4.5l4 4 4-4"/></svg>
+  </button>
+  <div class="panel-body">
+    <div class="modes" role="group" aria-label="引力模式">
+      <div class="thumb" id="modeThumb"></div>
+      <button data-mode="orbit" aria-pressed="true">环绕<small>ACT I</small></button>
+      <button data-mode="chaos" aria-pressed="false">混沌<small>ACT II</small></button>
+      <button data-mode="calm" aria-pressed="false">静默<small>FINALE</small></button>
+    </div>
+    <div class="ctl">
+      <div class="ctl-row"><label for="grav">引力强度</label><output id="gravOut" for="grav">1.00</output></div>
+      <input type="range" id="grav" min="0" max="2" step="0.01" value="1" aria-label="引力强度">
+    </div>
+    <div class="ctl">
+      <div class="ctl-row"><label for="speed">粒子速度</label><output id="speedOut" for="speed">1.00</output></div>
+      <input type="range" id="speed" min="0" max="2" step="0.01" value="1" aria-label="粒子速度">
+    </div>
+    <div class="stepper">
+      <span class="label">引力源</span>
+      <div class="step">
+        <button id="srcMinus" aria-label="减少引力源">−</button>
+        <div class="pips" id="pips" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+        <button id="srcPlus" aria-label="增加引力源">+</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" id="pauseBtn" aria-pressed="false">
+        <svg data-icon="pause" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.6" height="9" rx=".6"/><rect x="7.4" y="1.5" width="2.6" height="9" rx=".6"/></svg>
+        <svg data-icon="play" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.2 6z"/></svg>
+        <span id="pauseLabel">暂停</span>
+      </button>
+      <button class="btn" id="resetBtn">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1.6A4.4 4.4 0 1 1 1.6 6H.4L2.5 3 4.6 6H3.1A2.9 2.9 0 1 0 6 3.1z"/></svg>
+        <span>重置</span>
+      </button>
+    </div>
+    <div class="toggle" id="motionToggle" role="switch" aria-checked="false" tabindex="0">
+      <span>低动效模式<em>减弱强烈运动</em></span>
+      <i class="switch"></i>
+    </div>
+  </div>
+</section>
+
+<div class="cursor idle" id="cursor" aria-hidden="true"></div>
+
+<div class="intro" id="intro" aria-hidden="true">
+  <div class="curtain curtain-top"></div>
+  <div class="curtain curtain-bottom"></div>
+  <div class="intro-title">
+    <p class="intro-kicker">No. 01 — An interactive study of attraction</p>
+    <h1 class="intro-word" id="introWord">引力剧场</h1>
+    <p class="intro-sub">Gravity Theatre</p>
+    <div class="intro-rule"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const rnd = Math.random;
+
+let canvas = $('#stage');                     // replaced outright if WebGL is ever given up for Canvas 2D
+const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
+const mqPhone = matchMedia('(max-width: 760px)');
+const mqCompact = matchMedia('(max-width: 760px), (max-height: 520px)');   // where the console folds away
+
+/* ---------- acts: each mode changes the physics, not just the palette ----------
+   G        gravitational constant (× slider)
+   damp     velocity kept per 60fps frame          vmax    speed cap (screen units / s)
+   noise    strength of a slow, eddying drift      eps     force softening radius (a curl field: it never piles dust into lines)
+   flip     sources alternate attract / repel       drift   sources wander off their mark
+   bounce   sources have a surface (the thin ring) that light bounces off
+   core     instead of a surface, a soft repulsive core (relative to G)
+   soft     dust swells into large, soft motes (the still air of the finale)
+   trail    how many past frames of each particle's path stay lit (a long-exposure ribbon)     */
+const MODES = {
+  orbit: { zh: '环绕', act: '第一幕', en: 'ACT I — ORBIT', line: '万物沿弧线彼此靠近，又不肯坠落。',
+    G: 1, damp: 1, noise: 0, vmax: 1.25, eps: .045, flip: 0, drift: 0, bounce: 1, core: 0, soft: 0, trail: 10, pull: .03,
+    h1: 30, h2: 54, sat: 86, cursorG: .3 },
+  chaos: { zh: '混沌', act: '第二幕', en: 'ACT II — CHAOS', line: '引力反复无常，秩序在崩塌中重组。',
+    G: 1.5, damp: .99, noise: .3, vmax: 1.7, eps: .03, flip: 1, drift: 1, bounce: 1, core: 0, soft: 0, trail: 7, pull: .15,
+    h1: 3, h2: 26, sat: 92, cursorG: .25 },
+  calm: { zh: '静默', act: '终幕', en: 'FINALE — CALM', line: '尘埃悬停，光学会了呼吸。',
+    G: .3, damp: .935, noise: 1.8, vmax: .22, eps: .14, flip: 0, drift: .3, bounce: 0, core: .001, soft: 1, trail: 2, pull: .04,
+    h1: 138, h2: 178, sat: 80, cursorG: 14 }
+};
+const NUM_KEYS = ['G', 'damp', 'noise', 'vmax', 'eps', 'flip', 'drift', 'bounce', 'core', 'soft', 'trail', 'pull', 'h1', 'h2', 'sat', 'cursorG'];
+const ORDER = ['orbit', 'chaos', 'calm'];
+let target = MODES.orbit;
+const cur = Object.assign({}, MODES.orbit);   // live values, eased toward `target` every frame
+
+const state = {
+  mode: 'orbit', paused: false, reduced: mqReduce.matches, hold: true,
+  grav: 1, speed: 1, srcCount: 3, drag: null, pending: null,
+  mouse: { x: -1e4, y: -1e4, cx: -1e4, cy: -1e4, active: false, boost: 1 },
+  ts: 0, simT: 0,            // ts = global time scale (intro, pause, reduced motion)
+  settle: 0                  // while it fades, every particle is steered to its place in the finale's cloud
+};
+
+/* ---------- stage ---------- */
+let W = 0, H = 0, DPR = 1, S = 0, cx = 0, cy = 0, K0 = 0, AX = 0, AY = 0;
+const bgc = document.createElement('canvas'), bgx = bgc.getContext('2d');
+let bgHue = -999, bgLast = 0;
+
+function paintBG() {
+  const h = (cur.h1 + cur.h2) / 2, s = cur.sat;
+  bgc.width = canvas.width; bgc.height = canvas.height;
+  bgx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  bgx.fillStyle = '#0a0908'; bgx.fillRect(0, 0, W, H);
+  const g = bgx.createRadialGradient(cx, cy, 0, cx, cy, S * .9);
+  g.addColorStop(0, `hsla(${h},${s}%,70%,.05)`);
+  g.addColorStop(.55, `hsla(${h},${s}%,60%,.016)`);
+  g.addColorStop(1, 'hsla(0,0%,0%,0)');
+  bgx.fillStyle = g; bgx.fillRect(0, 0, W, H);
+  bgHue = h;
+}
+
+function resize() {
+  const oW = W, oH = H, had = oW > 0;
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+  S = Math.min(W, H); cx = W / 2; cy = H / 2;
+  K0 = .0074 * S * S * S;                       // sets the orbital period: ~12 s at 0.3 screen units
+  AX = Math.min(W / 2, S * .62); AY = Math.min(H / 2, S * .46);
+  if (ctx) ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if (had) {
+    const sx = W / oW, sy = H / oH;
+    for (let i = 0; i < N; i++) {
+      px[i] = (px[i] - oW / 2) * sx + cx; py[i] = (py[i] - oH / 2) * sy + cy;
+      ox[i] = (ox[i] - oW / 2) * sx + cx; oy[i] = (oy[i] - oH / 2) * sy + cy;
+      for (let k = 0; k < HS; k++) {                       // carry the light trails along with the stage
+        hx[i * HS + k] = (hx[i * HS + k] - oW / 2) * sx + cx;
+        hy[i * HS + k] = (hy[i * HS + k] - oH / 2) * sy + cy;
+      }
+    }
+  }
+  layoutSources(false);
+  if (!G) paintBG();
+}
+
+/* ---------- cast: a fixed-size company of particles (never grows) ---------- */
+const N = mqPhone.matches || matchMedia('(hover: none)').matches ? 1000 : 2600;
+const px = new Float32Array(N), py = new Float32Array(N), vx = new Float32Array(N), vy = new Float32Array(N);
+const ox = new Float32Array(N), oy = new Float32Array(N);          // position at the start of the frame
+const zx = new Float32Array(N), ph = new Float32Array(N);          // depth (0 far – 1 near), hue offset
+const sz = new Float32Array(N), sp = new Float32Array(N);
+const HS = 10;                                 // path history: the last HS frames of every particle
+const hx = new Float32Array(N * HS), hy = new Float32Array(N * HS);
+const txa = new Float32Array(N), tya = new Float32Array(N);          // where each particle is headed during the settle
+
+function cloudSpot() {                          // one point of the finale's dust cloud: a loose, wide-eyed swarm
+  const a = rnd() * TAU, rr = Math.sqrt(-2 * Math.log(1 - rnd() * .999)) * S * .2;
+  return [cx + Math.cos(a) * rr * 1.35, cy + Math.sin(a) * rr * .8];
+}
+
+function seedAll(mode) {
+  const gk = cur.G * state.grav * K0, eps2 = (cur.eps * S) ** 2;
+  for (let i = 0; i < N; i++) {
+    let x, y, u = 0, v = 0;
+    if (mode === 'calm') [x, y] = cloudSpot();
+    else {
+      const a = rnd() * TAU, r = S * (.06 + Math.pow(rnd(), .85) * .36);
+      x = cx + Math.cos(a) * r; y = cy + Math.sin(a) * r;
+      if (mode === 'orbit') {                   // tangential push near circular-orbit speed → rings and ellipses
+        const vc = r * Math.sqrt(gk / Math.pow(r * r + eps2, 1.5));
+        const w = vc * (.72 + rnd() * .56) * (rnd() < .09 ? -1 : 1);
+        u = -Math.sin(a) * w; v = Math.cos(a) * w;
+      } else {
+        const w = S * (.04 + rnd() * .14), b = rnd() * TAU;
+        u = Math.cos(b) * w; v = Math.sin(b) * w;
+      }
+    }
+    px[i] = ox[i] = x; py[i] = oy[i] = y; vx[i] = u; vy[i] = v;
+    for (let k = 0; k < HS; k++) { hx[i * HS + k] = x; hy[i * HS + k] = y; }
+    zx[i] = rnd(); ph[i] = rnd() * 2 - 1; sz[i] = .6 + Math.pow(rnd(), 3) * 1.7; sp[i] = rnd() * TAU;
+  }
+}
+
+/* ---------- gravity sources ---------- */
+const src = [];
+const FORMS = {
+  1: [[0, 0]],
+  2: [[-.25, 0], [.25, 0]],
+  3: [[0, -.2], [-.235, .15], [.235, .15]],
+  4: [[-.21, -.17], [.21, -.17], [-.21, .17], [.21, .17]]
+};
+const SX = new Float64Array(4), SY = new Float64Array(4), SM = new Float64Array(4);
+
+function layoutSources(snap) {
+  while (src.length < state.srcCount) {
+    src.push({ x: cx, y: cy, tx: cx, ty: cy, fx: 0, fy: 0, s: 1, prevS: 1, phase: src.length * 1.9 + .7, drag: false });
+  }
+  src.length = state.srcCount;
+  src.forEach((s, i) => {
+    const f = FORMS[state.srcCount][i];
+    s.fx = f[0] * AX * 2; s.fy = f[1] * AY * 2;
+    if (snap) { s.x = s.tx = cx + s.fx; s.y = s.ty = cy + s.fy; }
+  });
+}
+
+function updateSources(rdt, t) {
+  for (const s of src) {
+    let sg = 1;
+    if (cur.flip > .001) sg = Math.tanh(2.6 * Math.sin(t * .95 + s.phase * 2.1));
+    s.s = 1 - cur.flip * (1 - sg);
+    if (s.prevS * s.s < 0) pulse(s.x, s.y, .8);        // a source turning inside-out shoves the dust
+    s.prevS = s.s;
+    if (s.drag) {                                       // hand-held: follow the pointer, then let go later
+      const k = 1 - Math.exp(-rdt * 28);
+      s.x += (state.mouse.x - s.x) * k; s.y += (state.mouse.y - s.y) * k;
+      continue;
+    }
+    const d = cur.drift;
+    s.tx = cx + s.fx + Math.sin(t * .63 + s.phase) * AX * .4 * d;    // they wander, but stay on the stage proper,
+    s.ty = cy + s.fy + Math.sin(t * .47 + s.phase * 1.7) * AY * .4 * d;   // clear of the console and the wings
+    if (state.paused) continue;                  // the stage holds its breath: nothing glides while paused
+    const k = 1 - Math.exp(-rdt * (2.2 + d * 1.6));
+    s.x += (s.tx - s.x) * k; s.y += (s.ty - s.y) * k;
+  }
+}
+
+/* ---------- pulses: a pressure wave that travels outward through the dust ---------- */
+const pulses = [];
+function pulse(x, y, power) {
+  if (pulses.length > 7) pulses.shift();
+  const p = { x, y, age: 0, life: 1.35, power: power * (state.reduced ? .45 : 1), R: 0, w: 0, k: 0 };
+  pulses.push(p);
+  return p;
+}
+
+/* ---------- integration (semi-implicit Euler, sub-stepped for stability near a source) ---------- */
+let energy = 0;
+function physics(dt, t) {
+  const gk = cur.G * state.grav * K0, eps2 = (cur.eps * S) ** 2;
+  const ns = src.length;
+  for (let j = 0; j < ns; j++) { SX[j] = src[j].x; SY[j] = src[j].y; SM[j] = src[j].s * gk; }
+  const m = state.mouse;
+  const mG = m.active ? cur.cursorG * gk * m.boost : 0, mFall = 1 / (S * .42), mEps = eps2 * 4;
+  const mCore = S * .045;                       // the cursor gathers a halo, never a knot: its pull turns to
+  const mCoreK = mG * mCore * mCore * .55 / Math.pow(mCore * mCore * .25 + mEps, 1.5);   // push inside this radius
+  const nf = TAU / (S * .34), nf2 = TAU / (S * .07), nAmp = cur.noise * S * .05;
+  const damp = Math.pow(cur.damp, dt * 60), vmax = cur.vmax * S, vmax2 = vmax * vmax;
+  const pull = cur.pull, guide = state.settle * 2.4, core = cur.core > .0005, coreR = S * .06, core2 = coreR * coreR, coreK = cur.core * gk;
+  const bounce = cur.bounce > .5, Rb = S * .034, Rb2 = Rb * Rb;   // Rb: radius of a source's surface
+  const wallX = W / 2 + S * .12, wallY = H / 2 + S * .12;
+  const np = pulses.length;
+  for (let q = 0; q < np; q++) {
+    const p = pulses[q];
+    p.R = (p.power < 0 ? p.life - p.age : p.age) * S * 1.05;   // an inhale closes inward, an exhale opens out
+    p.w = S * .085; p.k = S * 2.4 * p.power * (1 - p.age / p.life);
+  }
+  const nsub = dt > .014 ? 3 : dt > .008 ? 2 : 1, h = dt / nsub;
+  let sumV = 0;
+
+  for (let i = 0; i < N; i++) {
+    let x = px[i], y = py[i], u = vx[i], v = vy[i], psi = sp[i];
+    ox[i] = x; oy[i] = y;
+    for (let k = 0; k < nsub; k++) {
+      let ax = -(x - cx) * pull, ay = -(y - cy) * pull;
+      for (let j = 0; j < ns; j++) {
+        let dx = SX[j] - x, dy = SY[j] - y, d2 = dx * dx + dy * dy;
+        if (bounce && d2 < Rb2) {                // a source is a body, not a hole: dust lands on its surface
+          const d = Math.sqrt(d2) + 1e-3, nx = -dx / d, ny = -dy / d, vr = u * nx + v * ny;
+          if (vr < 0) { u -= 2 * vr * nx; v -= 2 * vr * ny; }   // and springs off it, angle of incidence = of return
+          x = SX[j] + nx * Rb; y = SY[j] + ny * Rb;
+          dx = -nx * Rb; dy = -ny * Rb; d2 = Rb2;
+        }
+        const f = SM[j] / ((d2 + eps2) * Math.sqrt(d2 + eps2));
+        ax += dx * f; ay += dy * f;
+        if (core && d2 < core2) {
+          const d = Math.sqrt(d2) + 1, c = coreK * (1 - d / coreR) / d;
+          ax -= dx * c; ay -= dy * c;
+        }
+      }
+      if (mG) {
+        const dx = m.cx - x, dy = m.cy - y, d2 = dx * dx + dy * dy, d = Math.sqrt(d2) + 1;
+        const f = mG / ((d2 + mEps) * d) * Math.exp(-d * mFall);
+        ax += dx * f; ay += dy * f;
+        if (d < mCore) {
+          const c = mCoreK * (1 - d / mCore) / d;
+          ax -= dx * c; ay -= dy * c;
+        }
+      }
+      if (nAmp) {                                // the drift is the curl of a stream function, so it is divergence-free
+        const p = x * nf + t * .31, q = y * nf * .8 - t * .23;   // by construction: it stirs the dust, never squeezes
+        const ex = Math.cos((x - y) * nf2 + psi * 3.1 + t * .9) * nAmp * .45;   // it into lines. A faint per-particle
+        const ey = Math.sin((x + y) * nf2 + psi * 2.3 - t * .7) * nAmp * .45;   // eddy un-clumps whatever arrives together
+        ax -= nAmp * .8 * Math.sin(p) * Math.sin(q) - ex;
+        ay -= nAmp * Math.cos(p) * Math.cos(q) + ey;
+      }
+      const wx = (x - cx) / wallX, wy = (y - cy) / wallY, dn = Math.sqrt(wx * wx + wy * wy);
+      if (dn > 1) {                                    // soft walls: wanderers are folded back into the room
+        const w = (dn - 1) * (dn - 1) * S * 3.2 / dn;
+        ax -= (x - cx) * w; ay -= (y - cy) * w;
+      }
+      if (guide > .02) {                         // the finale gathers: each particle is drawn along a smooth path
+        ax += (txa[i] - x) * guide; ay += (tya[i] - y) * guide;   // to its own place in the cloud, never teleported
+      }
+      u = (u + ax * h) * damp; v = (v + ay * h) * damp;
+      for (let q = 0; q < np; q++) {
+        const p = pulses[q], dx = x - p.x, dy = y - p.y, d = Math.sqrt(dx * dx + dy * dy) + 1;
+        const e = (d - p.R) / p.w;
+        if (e > -2.5 && e < 2.5) {
+          const g = Math.exp(-e * e) * p.k * h / d;
+          u += dx * g; v += dy * g;
+        }
+      }
+      const s2 = u * u + v * v;
+      if (s2 > vmax2) { const s = vmax / Math.sqrt(s2); u *= s; v *= s; }
+      x += u * h; y += v * h;
+    }
+    px[i] = x; py[i] = y; vx[i] = u; vy[i] = v;
+    sumV += u * u + v * v;
+    const hb = i * HS;                           // roll the path history one frame forward
+    for (let k = 0; k < HS - 1; k++) { hx[hb + k] = hx[hb + k + 1]; hy[hb + k] = hy[hb + k + 1]; }
+    hx[hb + HS - 1] = ox[i]; hy[hb + HS - 1] = oy[i];
+  }
+  for (let q = np - 1; q >= 0; q--) {
+    const p = pulses[q]; p.age += dt;
+    if (p.age >= p.life) pulses.splice(q, 1);
+  }
+  energy = sumV / N / (S * S);
+}
+/* ---------- render: additive light on a warm black stage ----------
+   WebGL2 is the primary stage. Every trail segment and every glow is one instanced quad, so tens of
+   thousands of light trails cost a single draw call. Light is accumulated in a half-float buffer and
+   rolled off with an exponential curve, so it can pile up bright without ever clipping to a flat disc.
+   If WebGL2 is unavailable the same scene is drawn with Canvas 2D (shorter trails) so it still runs. */
+let gl = null, ctx = null, G = null, downgraded = false;   // downgraded: WebGL was had and lost → draw extra light
+try { gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' }); }
+catch (err) { gl = null; }
+
+const VS = `#version 300 es
+layout(location=0) in vec2 aCorner;
+layout(location=1) in vec4 aSeg;     // line: from.xy, to.xy   sprite: centre.xy, ring half-width
+layout(location=2) in vec4 aParam;   // half-width or radius, alpha, mode, ring radius
+layout(location=3) in vec3 aColor;
+uniform vec2 uRes;
+out vec2 vP;
+out float vA;
+out vec3 vColor;
+flat out vec3 vF;
+void main() {
+  vA = aParam.y; vColor = aColor;
+  vF = vec3(aParam.z, aParam.z < 0.5 ? aParam.x : aSeg.z, aParam.w);   // mode, half-width, ring radius
+  float r = aParam.x + 1.0;                     // one pixel of margin for the soft edge
+  vec2 pos;
+  if (aParam.z < 0.5) {
+    vec2 d = aSeg.zw - aSeg.xy, dir = length(d) > 0.0 ? normalize(d) : vec2(1.0, 0.0);
+    pos = (aCorner.x < 0.0 ? aSeg.xy : aSeg.zw) + vec2(-dir.y, dir.x) * aCorner.y * r;
+    vP = vec2(aCorner.y * r, 0.0);
+  } else {
+    pos = aSeg.xy + aCorner * r;
+    vP = aCorner * r;
+  }
+  gl_Position = vec4(pos / uRes * 2.0 - 1.0, 0.0, 1.0);
+  gl_Position.y = -gl_Position.y;
+}`;
+
+const FS = `#version 300 es
+precision mediump float;
+in vec2 vP;
+in float vA;
+in vec3 vColor;
+flat in vec3 vF;                                 // mode, half-width, ring radius
+out vec4 o;
+void main() {
+  float mode = vF.x, w = vF.y, R = vF.z, a;
+  vec3 col = vColor;
+  if (mode < 0.5) {                              // a trail segment, feathered over one pixel
+    a = clamp(w + 0.5 - abs(vP.x), 0.0, 1.0);
+  } else if (mode > 3.5) {                       // a ring of half-width |w| around radius R; dashed when w is negative
+    float x = abs(length(vP) - R);
+    if (x >= abs(w) + 1.0) discard;
+    a = 1.0 - smoothstep(abs(w) * 0.25, abs(w), x);
+    if (w < 0.0) a *= step(0.5, fract(atan(vP.y, vP.x) * 5.72957795));
+  } else {
+    float d = length(vP) / max(R, 1.0);
+    if (d >= 1.0) discard;
+    if (mode < 1.5) {                            // dust: a warm heart inside a tinted halo
+      float core = exp(-d * d * 38.0), halo = exp(-d * d * 4.5);
+      col = mix(col, vec3(1.0, 0.98, 0.95), core * 0.35);
+      a = core + halo * 0.42;
+    } else if (mode < 2.5) {                     // a wide, faint bloom
+      a = exp(-d * d * 4.0) * 0.2;
+    } else {                                     // gravity source
+      float core = exp(-d * d * 220.0), mid = exp(-d * d * 30.0), far = exp(-d * d * 4.0);
+      col = mix(col, vec3(1.0), clamp(core + mid * 0.5, 0.0, 1.0));
+      a = core + mid * 0.6 + far * 0.14;
+    }
+    a *= 1.0 - smoothstep(0.9, 1.0, d);
+  }
+  o = vec4(col * (a * vA), 1.0);
+}`;
+
+const PostVS = `#version 300 es
+out vec2 vUv;
+void main() {                                    // one triangle covering the screen
+  vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
+  vUv = p;
+  gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+const PostFS = `#version 300 es
+precision mediump float;
+uniform sampler2D uScene;
+uniform vec3 uBg;
+in vec2 vUv;
+out vec4 o;
+void main() {
+  vec3 x = texture(uScene, vUv).rgb;
+  o = vec4(uBg + (vec3(1.0) - uBg) * (vec3(1.0) - exp(-x)), 1.0);   // filmic roll-off over the warm black
+}`;
+
+function buildGL() {
+  const compile = (type, source) => {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, source); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
+  };
+  const link = (vs, fs) => {
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    return prog;
+  };
+  const prog = link(VS, FS), post = link(PostVS, PostFS);
+  const vao = gl.createVertexArray(), corner = gl.createBuffer(), inst = gl.createBuffer();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, corner);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, inst);          // per instance: seg(4 floats) param(4) colour(3)
+  for (const [loc, size, off] of [[1, 4, 0], [2, 4, 16], [3, 3, 32]]) {
+    gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 44, off);
+    gl.vertexAttribDivisor(loc, 1);
+  }
+  let fbo = null, tex = null;                    // HDR accumulation target, when the GPU allows one
+  if (gl.getExtension('EXT_color_buffer_float')) {
+    tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    for (const key of ['TEXTURE_MIN_FILTER', 'TEXTURE_MAG_FILTER']) gl.texParameteri(gl.TEXTURE_2D, gl[key], gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+  return { prog, vao, inst, uRes: gl.getUniformLocation(prog, 'uRes'), post,
+    uScene: gl.getUniformLocation(post, 'uScene'), uBg: gl.getUniformLocation(post, 'uBg'), fbo, tex, tw: 0, th: 0,
+    gain: fbo ? 1.4 : .7 };
+}
+
+function use2D() {                              // hand the stage over to Canvas 2D
+  const lose = gl && gl.getExtension('WEBGL_lose_context');
+  if (lose) lose.loseContext();
+  const hadGL = !!gl;
+  downgraded = hadGL;
+  gl = null; G = null;
+  if (hadGL) {                                  // a canvas that has held a WebGL context cannot take a 2D one,
+    const fresh = canvas.cloneNode(false);      // so the stage itself is replaced and its handlers move across
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    bindStage();
+    ctx = canvas.getContext('2d', { alpha: false });
+    resize();
+  } else ctx = canvas.getContext('2d', { alpha: false });
+}
+if (!gl) use2D();
+else {
+  try { G = buildGL(); } catch (err) { use2D(); }
+  canvas.addEventListener('webglcontextlost', e => {         // the GPU has gone: hold the stage while it is away
+    e.preventDefault();
+    setTimeout(() => { if (gl && gl.isContextLost()) use2D(); }, 4000);   // ...or carry on without it
+  });
+  canvas.addEventListener('webglcontextrestored', () => { try { G = buildGL(); } catch (err) { use2D(); } });
+}
+
+/* --- Canvas 2D fallback --- */
+const spriteCache = new Map();
+function sprite(hi, si) {                       // soft glowing dot, cached per 5° of hue
+  const key = hi * 32 + si;
+  let c = spriteCache.get(key);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = c.height = 32;
+  const g = c.getContext('2d'), rg = g.createRadialGradient(16, 16, 0, 16, 16, 16), h = hi * 5 + 2.5, s = si * 5;
+  rg.addColorStop(0, `hsla(${h},${s}%,93%,1)`);
+  rg.addColorStop(.22, `hsla(${h},${s}%,76%,.72)`);
+  rg.addColorStop(.55, `hsla(${h},${s}%,62%,.16)`);
+  rg.addColorStop(1, `hsla(${h},${s}%,56%,0)`);
+  g.fillStyle = rg; g.fillRect(0, 0, 32, 32);
+  if (spriteCache.size > 700) spriteCache.clear();
+  spriteCache.set(key, c);
+  return c;
+}
+
+const BKT = 72 * 3;                             // hue bucket × depth layer
+const bIdx = new Uint16Array(BKT * N), bCnt = new Uint16Array(BKT);
+const hIdx = new Uint8Array(N), snA = new Float32Array(N);
+const LA = [.13, .2, .3], LL = [62, 68, 74], LW = [.55, .9, 1.3], TAIL = .4;   // far → near; TAIL dims the older half
+
+function render2D(t) {
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.drawImage(bgc, 0, 0, W, H);
+  ctx.globalCompositeOperation = 'lighter';
+  const h1 = cur.h1, dh = cur.h2 - h1, sat = cur.sat, si = Math.round(sat / 5);
+  const vref = S * .45, unit = S / 900;
+  const n = Math.min(3, Math.max(2, Math.round(cur.trail * (state.reduced ? .5 : 1))));   // kept short: 2D strokes are costly
+  const start = HS - n, mid = HS - (n >> 1);
+
+  bCnt.fill(0);
+  for (let i = 0; i < N; i += stride) {
+    const z = zx[i], sn = Math.min(1, Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]) / vref);
+    let hi = (h1 + dh * (z * .7 + sn * .3) + ph[i] * 5) / 5 | 0;   // deep dust is cool, fast dust runs hot
+    hi = hi < 0 ? 0 : hi > 71 ? 71 : hi;
+    hIdx[i] = hi; snA[i] = sn;
+    const dx = px[i] - ox[i], dy = py[i] - oy[i];
+    if (dx * dx + dy * dy > 2.25) {              // only moving dust leaves a ribbon; resting dust stays a point
+      const b = hi * 3 + (z < .45 ? 0 : z < .78 ? 1 : 2);
+      bIdx[b * N + bCnt[b]++] = i;
+    }
+  }
+  for (let b = 0; b < BKT; b++) {
+    const cnt = bCnt[b];
+    if (!cnt) continue;
+    const q = b % 3, base = b * N, hh = (b - q) / 3 * 5 + 2.5;
+    ctx.strokeStyle = `hsla(${hh},${sat}%,${LL[q]}%,${LA[q]})`;
+    ctx.lineWidth = LW[q] * unit;
+    ctx.globalAlpha = TAIL;
+    ctx.beginPath();
+    for (let j = 0; j < cnt; j++) {
+      const i = bIdx[base + j], hb = i * HS;
+      ctx.moveTo(hx[hb + start], hy[hb + start]);
+      for (let k = start + 1; k < mid; k++) ctx.lineTo(hx[hb + k], hy[hb + k]);
+    }
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+    ctx.beginPath();
+    for (let j = 0; j < cnt; j++) {
+      const i = bIdx[base + j], hb = i * HS;
+      ctx.moveTo(hx[hb + mid], hy[hb + mid]);
+      for (let k = mid + 1; k < HS; k++) ctx.lineTo(hx[hb + k], hy[hb + k]);
+      ctx.lineTo(px[i], py[i]);
+    }
+    ctx.stroke();
+  }
+  for (let i = 0; i < N; i += stride) {
+    const z = zx[i], r = (1.05 + z * 2.1) * sz[i] * (.5 + S / 1500);
+    const spr = sprite(hIdx[i], si);
+    ctx.globalAlpha = Math.min(1, (.22 + z * .5) * (.8 + snA[i] * .6));
+    ctx.drawImage(spr, px[i] - r, py[i] - r, r * 2, r * 2);
+    if (quality === 0 && i % 29 === 0) {
+      const g = r * 5;
+      ctx.globalAlpha = .25;
+      ctx.drawImage(spr, px[i] - g, py[i] - g, g * 2, g * 2);
+    }
+  }
+  ctx.globalAlpha = 1;
+  drawSources2D(t);
+  drawPulses2D();
+}
+
+function drawSources2D(t) {
+  const h = (cur.h1 + cur.h2) / 2, sat = cur.sat;
+  for (const s of src) {
+    const weak = 1 - Math.abs(s.s), rep = s.s < 0;
+    const R0 = S * .052 * (1 + .07 * Math.sin(t * 1.6 + s.phase)) * (s.drag ? 1.35 : 1);
+    const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, R0);
+    g.addColorStop(0, 'rgba(255,250,240,.95)');
+    g.addColorStop(.1, `hsla(${h},${sat}%,72%,.85)`);
+    g.addColorStop(.4, `hsla(${h},${sat}%,58%,.14)`);
+    g.addColorStop(1, `hsla(${h},${sat}%,55%,0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(s.x, s.y, R0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = `hsla(${h},${sat}%,80%,${.55 - weak * .4})`;
+    ctx.lineWidth = 1;
+    ctx.setLineDash(rep ? [3, 6] : []);
+    ctx.beginPath(); ctx.arc(s.x, s.y, S * .034 * (1 + weak * 1.8) + (s.drag ? 9 : 0), 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+}
+
+function drawPulses2D() {
+  const h = (cur.h1 + cur.h2) / 2, sat = cur.sat;
+  for (const p of pulses) {
+    const k = 1 - p.age / p.life, w = S * .045 * (1.5 - k);
+    const g = ctx.createRadialGradient(p.x, p.y, Math.max(0, p.R - w), p.x, p.y, p.R + w);
+    g.addColorStop(0, `hsla(${h},${sat}%,70%,0)`);
+    g.addColorStop(.5, `hsla(${h},${sat}%,74%,${.22 * k})`);
+    g.addColorStop(1, `hsla(${h},${sat}%,70%,0)`);
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.R + w, 0, TAU);
+    ctx.arc(p.x, p.y, Math.max(0, p.R - w), 0, TAU, true);
+    ctx.fill();
+    ctx.strokeStyle = `hsla(${h},${sat}%,88%,${.6 * k * k})`;
+    ctx.lineWidth = .7 + 1.8 * k;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.R, 0, TAU); ctx.stroke();
+  }
+}
+
+/* --- WebGL2 stage --- */
+const CAP = N * (HS + 2) + 96;                  // worst case: every particle at full trail, plus leads & rings
+const ibuf = new Float32Array(CAP * 11), lut = new Float32Array(72 * 3 * 3);   // hue × depth → rgb
+const LWIDTH = [.27, .45, .65], LALPHA = [.22, .32, .46], LBLOOM = .3;
+const BG = [.039, .035, .031];
+
+function hsl(h, s, l) {
+  s /= 100; l /= 100;
+  const a = s * Math.min(l, 1 - l);
+  const f = n => {
+    const d = Math.abs(((h - n * 120 + 180) % 360 + 360) % 360 - 180);   // distance from this channel's peak
+    return l + a * (1 - 2 * Math.min(1, Math.max(0, (d - 60) / 60)));   // full for 60°, then a slope to zero at 120°
+  };
+  return [f(0), f(1), f(2)];
+}
+
+function renderGL(t) {
+  const h1 = cur.h1, h2 = cur.h2, dh = h2 - h1, sat = cur.sat, acc = (h1 + h2) / 2;
+  const vref = S * .45, unit = Math.min(1.4, S / 900), dotU = .5 + S / 1500, K = G.gain;
+  const n = Math.max(2, Math.round(cur.trail * (state.reduced ? .5 : 1) / (quality > 1 ? 2 : 1)));   // lit frames of path, per act
+  const start = HS - n, fade = 1 / (n - 1);
+  for (let q = 0; q < 3; q++) for (let hi = 0; hi < 72; hi++) lut.set(hsl(hi * 5 + 2.5, sat, 56 + q * 5), (q * 72 + hi) * 3);
+  const B = ibuf;
+  let o = 0;
+
+  const tint = hsl(acc, sat, 70);               // a faint wash of light where the stage is deepest
+  B[o] = cx; B[o + 1] = cy; B[o + 2] = 0; B[o + 3] = 0; B[o + 4] = S * .9; B[o + 5] = .55 * K; B[o + 6] = 2; B[o + 7] = S * .9;
+  B[o + 8] = tint[0]; B[o + 9] = tint[1]; B[o + 10] = tint[2]; o += 11;
+
+  for (let i = 0; i < N; i += stride) {
+    const z = zx[i], x = px[i], y = py[i];
+    const sn = Math.min(1, Math.sqrt(vx[i] * vx[i] + vy[i] * vy[i]) / vref);
+    let hi = (h1 + dh * (z * .7 + sn * .3) + ph[i] * 5) / 5 | 0;   // deep dust is cool, fast dust runs hot
+    hi = hi < 0 ? 0 : hi > 71 ? 71 : hi;
+    const q = z < .45 ? 0 : z < .78 ? 1 : 2, ci = (q * 72 + hi) * 3;
+    const cr = lut[ci], cg = lut[ci + 1], cb = lut[ci + 2];
+    const r = Math.min(9 + cur.soft * 10, (1.05 + z * 2.1) * sz[i] * dotU * (1 + cur.soft));
+    const a = Math.min(1, (.3 + z * .6) * (.8 + sn * .6)) * K;
+    B[o] = x; B[o + 1] = y; B[o + 2] = 0; B[o + 3] = 0; B[o + 4] = r; B[o + 5] = a; B[o + 6] = 1; B[o + 7] = r;
+    B[o + 8] = cr; B[o + 9] = cg; B[o + 10] = cb; o += 11;
+    if (quality === 0 && i % 29 === 0) {         // a few leading lights carry a wide, faint bloom
+      const g = r * 5;
+      B[o] = x; B[o + 1] = y; B[o + 2] = 0; B[o + 3] = 0; B[o + 4] = g; B[o + 5] = LBLOOM * K; B[o + 6] = 2; B[o + 7] = g;
+      B[o + 8] = cr; B[o + 9] = cg; B[o + 10] = cb; o += 11;
+    }
+    const dx = x - ox[i], dy = y - oy[i];
+    if (dx * dx + dy * dy > 2.25) {              // the real path just travelled: older segments fade out
+      const w = LWIDTH[q] * unit, base = LALPHA[q] * K, hb = i * HS;
+      for (let k = start; k < HS - 1; k++) {
+        const f = (k - start + 1) * fade;
+        B[o] = hx[hb + k]; B[o + 1] = hy[hb + k]; B[o + 2] = hx[hb + k + 1]; B[o + 3] = hy[hb + k + 1];
+        B[o + 4] = w; B[o + 5] = base * f * Math.sqrt(f); B[o + 6] = 0; B[o + 7] = 0;
+        B[o + 8] = cr; B[o + 9] = cg; B[o + 10] = cb; o += 11;
+      }
+    }
+  }
+
+  const sc = hsl(acc, sat, 66), rc = hsl(acc, sat, 80);
+  for (const s of src) {                         // sources: a white-hot heart inside a surface that turns inside-out
+    const weak = 1 - Math.abs(s.s), rep = s.s < 0;
+    const R0 = S * .052 * (1 + .12 * Math.sin(t * 1.1 + s.phase)) * (s.drag ? 1.35 : 1);   // the heart breathes
+    B[o] = s.x; B[o + 1] = s.y; B[o + 2] = 0; B[o + 3] = 0; B[o + 4] = R0; B[o + 5] = K; B[o + 6] = 3; B[o + 7] = R0;
+    B[o + 8] = sc[0]; B[o + 9] = sc[1]; B[o + 10] = sc[2]; o += 11;
+    const R = S * .034 * (1 + weak * 1.8) + (s.drag ? 9 : 0), w = rep ? -.7 : .7;
+    B[o] = s.x; B[o + 1] = s.y; B[o + 2] = w; B[o + 3] = 0; B[o + 4] = R + 1.7; B[o + 5] = .6 - weak * .45;
+    B[o + 6] = 4; B[o + 7] = R; B[o + 8] = rc[0]; B[o + 9] = rc[1]; B[o + 10] = rc[2]; o += 11;
+  }
+
+  for (const p of pulses) {                      // pulses: a soft band of light riding the pressure wave
+    const k = 1 - p.age / p.life, w = S * .045 * (1.5 - k);
+    B[o] = p.x; B[o + 1] = p.y; B[o + 2] = w; B[o + 3] = 0; B[o + 4] = p.R + w + 1; B[o + 5] = .34 * k; B[o + 6] = 4; B[o + 7] = p.R;
+    B[o + 8] = rc[0]; B[o + 9] = rc[1]; B[o + 10] = rc[2]; o += 11;
+    B[o] = p.x; B[o + 1] = p.y; B[o + 2] = 1.4; B[o + 3] = 0; B[o + 4] = p.R + 2.6; B[o + 5] = .8 * k * k; B[o + 6] = 4; B[o + 7] = p.R;
+    B[o + 8] = rc[0]; B[o + 9] = rc[1]; B[o + 10] = rc[2]; o += 11;
+  }
+
+  const cw = canvas.width, ch = canvas.height;
+  if (G.fbo) {
+    if (G.tw !== cw || G.th !== ch) {           // the accumulator follows the stage whenever it is resized
+      G.tw = cw; G.th = ch;
+      gl.bindTexture(gl.TEXTURE_2D, G.tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, cw, ch, 0, gl.RGBA, gl.HALF_FLOAT, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);   // this GPU will not hold a float target: draw straight to the stage
+        G.fbo = null; G.gain = .7;
+      }
+    }
+    if (G.fbo) gl.bindFramebuffer(gl.FRAMEBUFFER, G.fbo);
+  }
+  gl.viewport(0, 0, cw, ch);
+  gl.clearColor(G.fbo ? 0 : BG[0], G.fbo ? 0 : BG[1], G.fbo ? 0 : BG[2], 1);
+  gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.useProgram(G.prog);
+  gl.bindVertexArray(G.vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, G.inst);
+  gl.bufferData(gl.ARRAY_BUFFER, B.subarray(0, o), gl.STREAM_DRAW);
+  gl.uniform2f(G.uRes, W, H);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, o / 11);
+
+  if (G.fbo) {                                   // roll the accumulated light back onto the warm black
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.disable(gl.BLEND);
+    gl.useProgram(G.post);
+    gl.bindVertexArray(null);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, G.tex);
+    gl.uniform1i(G.uScene, 0);
+    gl.uniform3f(G.uBg, BG[0], BG[1], BG[2]);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.enable(gl.BLEND);
+  }
+}
+
+function render(t) {
+  if (G && !gl.isContextLost()) renderGL(t);
+  else if (ctx) render2D(t);
+}
+
+/* ---------- console ---------- */
+const rootStyle = document.documentElement.style;
+const panel = $('#panel'), panelToggle = $('#panelToggle'), banner = $('#actBanner'), pauseBtn = $('#pauseBtn');
+const modeBtns = Array.from(document.querySelectorAll('.modes button'));
+const cursorEl = $('#cursor');
+const m = state.mouse;
+let accentH = -999, accentS = -999;
+
+function syncAccent() {                         // the interface takes its colour from the current act
+  const h = (cur.h1 + cur.h2) / 2, s = cur.sat;
+  if (Math.abs(h - accentH) < .4 && Math.abs(s - accentS) < .6) return;
+  accentH = h; accentS = s;
+  const hs = h.toFixed(1), ss = s.toFixed(0);
+  rootStyle.setProperty('--accent', `hsl(${hs} ${ss}% 62%)`);
+  rootStyle.setProperty('--accent-soft', `hsla(${hs},${ss}%,62%,.16)`);
+}
+
+function setMode(name, announce, instant) {
+  if (!MODES[name] || name === state.mode) return;
+  state.mode = name; target = MODES[name];
+  if (instant) {                               // arriving through a #hash link: step straight into the act
+    for (const key of NUM_KEYS) cur[key] = target[key];
+    if (!G) paintBG(); bgHue = (cur.h1 + cur.h2) / 2; bgLast = performance.now();
+  }
+  modeBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === name)));
+  $('#modeThumb').style.transform = `translateX(${ORDER.indexOf(name) * 100}%)`;
+  $('#panelMode').textContent = '· ' + target.act;
+  try { history.replaceState(null, '', '#' + name); } catch (err) { /* some origins refuse; the act still changes */ }
+  const breath = name === 'calm' ? -.5 : 1;      // a new act exhales from every source; the finale inhales
+  if (name === 'calm' && !instant) {            // arriving mid-performance: the scattered dust is shown to its seats
+    for (let i = 0; i < N; i++) [txa[i], tya[i]] = cloudSpot();
+    state.settle = 1;
+  }
+  for (const s of src) {                      // let go a touch out of step, so the marks' mirror symmetry
+    const w = pulse(s.x, s.y, breath);           // is not printed on the dust as straight seams
+    w.age = rnd() * .14; w.power *= .85 + rnd() * .3;
+  }
+  if (!announce || state.reduced) return;
+  $('#actKicker').textContent = target.en;
+  $('#actTitle').textContent = target.zh;
+  $('#actLine').textContent = target.line;
+  banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
+}
+
+function setPaused(p) {
+  state.paused = p;
+  pauseBtn.classList.toggle('is-paused', p);
+  pauseBtn.setAttribute('aria-pressed', String(p));
+  $('#pauseLabel').textContent = p ? '继续' : '暂停';
+  $('#roState').textContent = p ? '已暂停' : '演出中';
+  document.body.classList.toggle('paused', p);
+}
+
+function setCount(n) {
+  n = clamp(n, 1, 4);
+  const grew = n > state.srcCount;
+  state.srcCount = n;
+  layoutSources(false);
+  if (grew) pulse(src[n - 1].x, src[n - 1].y, .35);
+  $('#srcMinus').disabled = n <= 1;
+  $('#srcPlus').disabled = n >= 4;
+  Array.from($('#pips').children).forEach((p, i) => p.classList.toggle('on', i < n));
+}
+
+function setReduced(v) {
+  state.reduced = v;
+  $('#motionToggle').setAttribute('aria-checked', String(v));
+  document.body.classList.toggle('reduced', v);
+}
+
+function reset() {
+  seedAll(state.mode);
+  pulses.length = 0;
+  state.ts = 0;                                 // the company re-forms and blooms again
+  if (!state.paused) pulse(cx, cy, .6);        // a ring of light carries the eye into the new tableau
+}
+
+function bindRange(input, out, fn) {
+  const min = +input.min, span = +input.max - min;
+  const paint = () => {
+    const v = +input.value;
+    out.textContent = v.toFixed(2);
+    input.style.setProperty('--p', ((v - min) / span * 100).toFixed(1) + '%');
+    fn(v);
+  };
+  input.addEventListener('input', paint);
+  paint();
+}
+
+function bindUI() {
+  panel.addEventListener('pointerup', () => {   // a clicked control must not keep focus: Space belongs to the pause
+    const a = document.activeElement;
+    if (a && a !== panel && a.matches('button, input, [role=switch]')) a.blur();
+  });
+  modeBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode, true)));
+  bindRange($('#grav'), $('#gravOut'), v => { state.grav = v; });
+  bindRange($('#speed'), $('#speedOut'), v => { state.speed = v; });
+  $('#srcMinus').addEventListener('click', () => setCount(state.srcCount - 1));
+  $('#srcPlus').addEventListener('click', () => setCount(state.srcCount + 1));
+  pauseBtn.addEventListener('click', () => setPaused(!state.paused));
+  $('#resetBtn').addEventListener('click', reset);
+  const tog = $('#motionToggle');
+  const flip = () => setReduced(tog.getAttribute('aria-checked') !== 'true');
+  tog.addEventListener('click', flip);
+  tog.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+  mqReduce.addEventListener('change', e => setReduced(e.matches));
+  const syncPanel = () => {
+    const phone = mqCompact.matches;
+    panelToggle.tabIndex = phone ? 0 : -1;
+    panelToggle.setAttribute('aria-expanded', String(phone && panel.classList.contains('open')));
+  };
+  panelToggle.addEventListener('click', () => {
+    if (!mqCompact.matches) return;
+    panel.classList.toggle('open');
+    syncPanel();
+  });
+  mqCompact.addEventListener('change', syncPanel);
+  syncPanel();
+  setReduced(mqReduce.matches);
+  setCount(3);
+  $('#roN').textContent = N;
+}
+
+/* ---------- pointer: steer with presence, strike with a tap, carry a source by hand ---------- */
+function hitSource(x, y) {
+  let best = null, bd = Math.max(26, S * .035) ** 2;
+  for (const s of src) {
+    const d = (s.x - x) ** 2 + (s.y - y) ** 2;
+    if (d < bd) { bd = d; best = s; }
+  }
+  return best;
+}
+
+function onDown(e) {
+  canvas.setPointerCapture(e.pointerId);
+  m.x = e.clientX; m.y = e.clientY;
+  if (e.pointerType !== 'mouse') { m.cx = m.x; m.cy = m.y; }
+  m.active = true;
+  cursorEl.classList.remove('idle');
+  const s = hitSource(m.x, m.y);
+  if (s) { s.drag = true; state.drag = s; cursorEl.classList.add('drag'); }
+  else {
+    state.pending = { x: m.x, y: m.y, t: performance.now() };
+    m.boost = 2.4;                              // holding the floor pulls harder on the dust
+    cursorEl.classList.add('press');
+  }
+}
+
+window.addEventListener('pointermove', e => {
+  if (e.pointerType === 'mouse' && !state.drag && e.target !== canvas) {
+    cursorEl.classList.add('idle');
+    return;
+  }
+  m.x = e.clientX; m.y = e.clientY; m.active = true;
+  cursorEl.classList.remove('idle');
+  if (e.pointerType === 'mouse' && !state.drag) cursorEl.classList.toggle('near', !!hitSource(m.x, m.y));
+});
+
+function onRelease(e) {
+  if (state.drag) { state.drag.drag = false; state.drag = null; }
+  else if (state.pending) {
+    const p = state.pending;
+    if (Math.hypot(e.clientX - p.x, e.clientY - p.y) < 9 && performance.now() - p.t < 420 && !state.paused) pulse(p.x, p.y, 1);
+  }
+  state.pending = null; m.boost = 1;
+  cursorEl.classList.remove('press', 'drag');
+  if (e.pointerType !== 'mouse') m.active = false;
+}
+function bindStage() {
+  canvas.addEventListener('pointerdown', onDown);
+  canvas.addEventListener('pointerup', onRelease);
+  canvas.addEventListener('pointercancel', onRelease);
+}
+bindStage();
+document.documentElement.addEventListener('mouseleave', () => { m.active = false; cursorEl.classList.add('idle'); });
+window.addEventListener('blur', () => { m.active = false; });
+
+window.addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key >= '1' && e.key <= '3') setMode(ORDER[+e.key - 1], true);
+  else if (e.key === 'r' || e.key === 'R') reset();
+  else if (e.key === ' ' && !e.target.closest('input, button, [role=switch]')) { e.preventDefault(); setPaused(!state.paused); }
+});
+
+/* ---------- frame loop ---------- */
+let last = performance.now(), raf = 0, fps = 60, fAcc = 0, fN = 0;
+let quality = 0, stride = 1, ema = 16.7, slowFor = 0;   // quality 0 → full, 1 → every 2nd particle, 2 → every 4th
+const early = [];                                // first intervals, to learn the display's own rhythm
+let slowAt = 26;                                 // ms per frame that counts as struggling (a 30 Hz screen is not)
+
+function setQuality(q) {
+  quality = q; stride = q === 0 ? 1 : q === 1 ? 2 : 4;
+  document.body.classList.toggle('low-power', q > 0);   // the simulation keeps every particle; only the drawing thins out
+}
+
+function tick(rdt, now) {
+  const k = 1 - Math.exp(-rdt * 1.7);           // acts cross-fade: every physical constant is eased
+  for (const key of NUM_KEYS) cur[key] += (target[key] - cur[key]) * k;
+  const h = (cur.h1 + cur.h2) / 2;
+  if (!G && Math.abs(h - bgHue) > .6 && now - bgLast > 120) { paintBG(); bgLast = now; }
+  syncAccent();
+  const tsT = state.paused || state.hold ? 0 : state.reduced ? .35 : 1;
+  state.ts += (tsT - state.ts) * (1 - Math.exp(-rdt * 1.5));
+  const sdt = rdt * state.ts * state.speed;
+  state.simT += sdt;
+  state.settle *= Math.exp(-rdt / 6);
+  const mk = 1 - Math.exp(-rdt * 16);
+  m.cx += (m.x - m.cx) * mk; m.cy += (m.y - m.cy) * mk;
+  updateSources(rdt, state.simT);
+  if (sdt > 0) physics(sdt, state.simT);
+  else energy = 0;                             // nothing is moving: the meter should say so
+}
+
+function loop(now) {
+  raf = requestAnimationFrame(loop);
+  const raw = (now - last) / 1000, rdt = Math.min(raw, .05);
+  last = now;
+  if (raw < .25 && early.length < 150) {       // long gaps are tab switches, not slow frames
+    if (early.push(raw * 1000) === 150) {
+      early.sort((a, b) => a - b);
+      slowAt = Math.max(26, early[75] * 1.6);     // only frames well past this display's own rhythm mean trouble
+    }
+  }
+  if (raw < .25 && early.length >= 150) {        // watch the pace
+    ema += (raw * 1000 - ema) * .04;
+    if (ema > slowAt && quality < 2) { slowFor += raw; if (slowFor > 2.5) { setQuality(quality + 1); slowFor = 0; } }
+    else slowFor = 0;
+  }
+  if (!G && quality < (downgraded ? 2 : 1)) setQuality(downgraded ? 2 : 1);   // Canvas 2D is the slow road: travel light
+  tick(rdt, now);
+  render(state.simT);
+  cursorEl.style.transform = `translate3d(${m.cx}px,${m.cy}px,0)`;
+  fAcc += raw; fN++;
+  if (fAcc >= .5) {                             // live readout, refreshed twice a second
+    fps = Math.round(fN / fAcc); fAcc = 0; fN = 0;
+    $('#roFps').textContent = fps;
+    $('#roEnergy').textContent = String(Math.min(999, Math.round(Math.sqrt(energy) * state.ts * state.speed * 320))).padStart(3, '0');   // as the eye sees it
+  }
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(raf); m.active = false; }
+  else { last = performance.now(); raf = requestAnimationFrame(loop); }
+});
+window.addEventListener('resize', resize);
+
+/* ---------- curtain up ---------- */
+function playIntro(skip) {
+  const intro = $('#intro'), word = $('#introWord');
+  const enter = () => { state.hold = false; document.body.classList.add('ui-in'); };
+  if (skip || state.reduced) { intro.remove(); enter(); return; }
+  const text = word.textContent;
+  word.textContent = '';
+  for (const ch of text) {
+    const s = document.createElement('span');
+    s.textContent = ch;
+    s.style.animationDelay = (.35 + word.children.length * .12).toFixed(2) + 's';
+    word.appendChild(s);
+  }
+  setTimeout(() => intro.classList.add('hide'), 2000);
+  setTimeout(() => { intro.classList.add('open'); enter(); }, 2350);
+  setTimeout(() => intro.remove(), 4500);
+}
+
+function makeGrain() {                          // film grain woven at runtime, no image files
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const g = c.getContext('2d'), img = g.createImageData(128, 128), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const v = Math.random() * 255 | 0;
+    d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  $('#grain').style.backgroundImage = `url(${c.toDataURL()})`;
+}
+
+resize();
+layoutSources(true);
+bindUI();
+const jump = ORDER.find(a => a === location.hash.slice(1)) || null;
+if (jump) setMode(jump, false, true);
+seedAll(jump || 'orbit');
+makeGrain();
+playIntro(!!jump);
+raf = requestAnimationFrame(t => { last = t; loop(t); });
+})();
+</script>
+</body>
+</html>
