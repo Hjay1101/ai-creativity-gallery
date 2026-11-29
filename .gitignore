@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+node_modules/
+*.mov
+*.mp4
+*.mkv
+*.wav
+*.zip
