@@ -9,7 +9,7 @@ export const works = [
     tool: "ZCode",
     webgl: "none",
     hasPrompt: false,
-    video: null,
+    video: "https://xhslink.cn/o/4xEczG0wDB7",
     zh: {
       title: "AI Agent 指挥中心",
       field: "系统模拟",
@@ -42,7 +42,7 @@ export const works = [
     tool: "ZCode",
     webgl: "optional",
     hasPrompt: false,
-    video: null,
+    video: "https://xhslink.cn/o/2F65si7T2W6",
     zh: {
       title: "引力剧场",
       field: "生成式艺术",
@@ -75,7 +75,7 @@ export const works = [
     tool: "Google Antigravity",
     webgl: "required",
     hasPrompt: true,
-    video: null,
+    video: "https://xhslink.cn/o/1Y3UWlyV0Hj",
     zh: {
       title: "太阳系漫游",
       field: "沉浸式探索",
@@ -108,7 +108,7 @@ export const works = [
     tool: "Kimi Code",
     webgl: "required",
     hasPrompt: true,
-    video: null,
+    video: "https://xhslink.cn/o/71JpzJfL7M6",
     zh: {
       title: "城市生命体",
       field: "城市模拟",
