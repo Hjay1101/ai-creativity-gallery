@@ -34,4 +34,4 @@ The repository's `index.html` is byte-identical to the HTML in the ZIP. The ZIP 
 
 ## 介绍视频 / Introduction video
 
-介绍视频尚未发布。 / The introduction video has not been published.
+[在小红书观看 / Watch on Xiaohongshu](https://xhslink.cn/o/1Y3UWlyV0Hj)
