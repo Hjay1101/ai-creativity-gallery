@@ -8,7 +8,7 @@ An independent gallery exploring AI creativity through original challenges, inte
 
 ## [进入在线展厅 / Explore the live gallery](https://hjay1101.github.io/ai-creativity-gallery/)
 
-**V1.0 已上线 / Now live** · 无需安装，直接在浏览器体验四件作品。 / Play all four works in your browser, no installation required.
+**V1.0 已上线 / Now live** · 无需安装，直接在浏览器体验展厅作品。 / Play the works in your browser, no installation required.
 
 [中文版 / 中文](https://hjay1101.github.io/ai-creativity-gallery/index.html?lang=zh) · [English](https://hjay1101.github.io/ai-creativity-gallery/index.html?lang=en)
 
@@ -24,6 +24,8 @@ First collection V0.1 · November 29, 2026. Gallery V1.0 is live; play online or
 | EXP-002 | [引力剧场 / Gravity Theatre](experiments/EXP-002-gravity-theatre/README.md) | GLM-5.4 · ZCode | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-002&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-002&lang=en) |
 | EXP-003 | [太阳系漫游 / Solar Odyssey](experiments/EXP-003-solar-odyssey/README.md) | Gemini 4 Neon · Google Antigravity | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-003&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-003&lang=en) |
 | EXP-004 | [城市生命体 / Living City](experiments/EXP-004-living-city/README.md) | Kimi K3.1 Pro · Kimi Code | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-004&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-004&lang=en) |
+| EXP-005 | [机械之心 / Mechanical Heart](experiments/EXP-005-mechanical-heart/README.md) | Gemini 4 Carbon · 工具待核验 / Tool unverified | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-005&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-005&lang=en) |
+| EXP-006 | [一方小屋 / My Little Sanctuary](experiments/EXP-006-little-sanctuary/README.md) | Claude Opus 5.5 · Google Antigravity | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-006&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-006&lang=en) |
 
 部分作品需要 WebGL2；原作保留原界面语言。 / Some works require WebGL2; the original interface languages are preserved.
 
