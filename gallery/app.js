@@ -58,6 +58,7 @@ const content = {
     promptFailed: "The challenge could not be loaded here. You can open the public record on GitHub.",
     promptLink: "Prompt record on GitHub",
     evaluationLink: "Read the public report on GitHub",
+    unverified: "Unverified",
     evidenceDate: "Independent run recorded November 29, 2026 on desktop Chromium and in a 390 × 844 viewport simulation.",
     reproduce: "Download and extract the ZIP, then serve the extracted directory locally. Open the original HTML in your browser.",
     checksums: "SHA-256 manifest",
@@ -115,6 +116,7 @@ const content = {
     promptFailed: "题目加载失败，可通过 GitHub 查看公开档案。",
     promptLink: "GitHub 上的 Prompt 档案",
     evaluationLink: "在 GitHub 查看公开评测",
+    unverified: "待核验",
     evidenceDate: "独立运行记录于 2026 年 11 月 29 日，覆盖桌面 Chromium 与 390 × 844 窄屏模拟。",
     reproduce: "下载并解压 ZIP。在解压目录启动本地静态 HTTP 服务，再用浏览器打开原始 HTML。",
     checksums: "SHA-256 清单",
@@ -236,7 +238,7 @@ function videoUrl(item) {
   if (!item.video) return null;
   try {
     const address = new URL(item.video);
-    if (address.protocol === "https:" && ["www.xiaohongshu.com", "xhslink.com"].includes(address.hostname)) {
+    if (address.protocol === "https:" && ["www.xiaohongshu.com", "xhslink.com", "xhslink.cn"].includes(address.hostname)) {
       return escapeText(address.href);
     }
   } catch {
@@ -258,7 +260,7 @@ function workPage(item) {
           <p class="detail-description">${label.description}</p>
           <dl class="detail-facts">
             <div><dt>${t.model}</dt><dd>${item.model}</dd></div>
-            <div><dt>${t.tool}</dt><dd>${item.tool}</dd></div>
+            <div><dt>${t.tool}</dt><dd>${item.tool ?? t.unverified}</dd></div>
           </dl>
           <div class="detail-actions">
             <a class="button primary" href="${route("play", item)}">${t.experience}</a>
@@ -283,7 +285,7 @@ function workPage(item) {
       </section>
       <section class="record" id="evaluation">
         <h2>${t.evaluation}</h2>
-        <div><p class="evidence-date">${t.evidenceDate}</p>
+        <div><p class="evidence-date">${label.evidenceDate ?? t.evidenceDate}</p>
           <p>${label.evidence}</p>
           <h3>${t.limits}</h3><p>${label.limits}</p><p>${label.history}</p>
           <a class="text-link" href="${publicFile(item, "EVALUATION.md")}">${t.evaluationLink}</a>
