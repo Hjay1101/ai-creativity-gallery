@@ -328,11 +328,15 @@ function formatBrief(source) {
 async function getBrief(item) {
   if (lang === "en") {
     const { prompts } = await import("./prompts-en.js");
-    return prompts[item.id];
+    return prompts[item.sharedPrompt ? "beyond-dreams" : item.id];
   }
-  const response = await fetch(localFile(item, "PROMPT.md"));
+  const promptPath = item.sharedPrompt ? "experiments/CHALLENGE-beyond-dreams/PROMPT.md" : localFile(item, "PROMPT.md");
+  const response = await fetch(promptPath);
   if (!response.ok) throw new Error("Prompt unavailable");
-  return (await response.text()).trim().split(/\n\s*\n/).slice(3).join("\n\n");
+  const brief = (await response.text()).trim().split(/\n\s*\n/).slice(3).join("\n\n");
+  return item.sharedPrompt
+    ? brief.replace(/\n(核心需求|创作自由|交付要求)\n/g, "\n\n## $1\n\n")
+    : brief;
 }
 
 function listenForPrompt(item) {

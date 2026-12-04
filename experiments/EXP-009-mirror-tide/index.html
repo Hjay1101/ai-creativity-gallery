@@ -1,0 +1,1885 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>梦境之门 · Beyond Dreams</title>
+<style>
+  :root {
+    --glass-bg: rgba(12, 16, 30, 0.42);
+    --glass-border: rgba(255, 255, 255, 0.16);
+    --text-main: rgba(246, 244, 255, 0.94);
+    --text-soft: rgba(220, 224, 245, 0.68);
+    --accent: #f3d7a4;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #070913;
+    color: var(--text-main);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Noto Serif SC", "Microsoft YaHei", Georgia, serif;
+    touch-action: none;
+  }
+
+  #dream-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    display: block;
+    cursor: crosshair;
+  }
+
+  /* Subtle vignette & film grain overlay */
+  .atmosphere-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(4, 6, 15, 0.52) 100%);
+    z-index: 2;
+  }
+
+  /* Intro Gate Screen */
+  #intro-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
+    background: radial-gradient(circle at 50% 45%, rgba(18, 22, 46, 0.25) 0%, rgba(6, 8, 18, 0.78) 100%);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    transition: opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), visibility 1.1s;
+  }
+
+  #intro-overlay.hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .intro-badge {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.38em;
+    text-transform: uppercase;
+    color: rgba(243, 215, 164, 0.85);
+    margin-bottom: 18px;
+  }
+
+  .intro-title {
+    font-size: clamp(2.2rem, 6vw, 4.2rem);
+    font-weight: 300;
+    letter-spacing: 0.24em;
+    text-indent: 0.24em;
+    line-height: 1.25;
+    color: #fff;
+    text-shadow: 0 0 38px rgba(185, 205, 255, 0.45);
+    margin-bottom: 14px;
+  }
+
+  .intro-subtitle {
+    font-size: clamp(0.92rem, 2.2vw, 1.12rem);
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    color: rgba(230, 234, 255, 0.78);
+    max-width: 520px;
+    line-height: 1.85;
+    margin-bottom: 40px;
+  }
+
+  #enter-btn {
+    position: relative;
+    padding: 15px 42px;
+    border-radius: 999px;
+    border: 1px solid rgba(243, 215, 164, 0.55);
+    background: rgba(20, 25, 48, 0.45);
+    color: #fff7e6;
+    font-family: inherit;
+    font-size: 1rem;
+    letter-spacing: 0.28em;
+    text-indent: 0.28em;
+    cursor: pointer;
+    overflow: hidden;
+    transition: transform 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+    box-shadow: 0 0 32px rgba(243, 215, 164, 0.18), inset 0 0 18px rgba(255, 255, 255, 0.08);
+  }
+
+  #enter-btn:hover {
+    transform: translateY(-2px) scale(1.03);
+    border-color: rgba(255, 232, 185, 0.9);
+    background: rgba(38, 46, 82, 0.62);
+    box-shadow: 0 0 46px rgba(243, 215, 164, 0.36), inset 0 0 24px rgba(255, 255, 255, 0.14);
+  }
+
+  #enter-btn:active {
+    transform: scale(0.98);
+  }
+
+  .intro-hint {
+    margin-top: 26px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.12em;
+    color: rgba(215, 220, 245, 0.55);
+  }
+
+  /* Main HUD */
+  #hud {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+
+  #hud.visible {
+    opacity: 1;
+  }
+
+  /* Top Bar */
+  .hud-top {
+    position: absolute;
+    top: max(16px, env(safe-area-inset-top));
+    left: max(16px, env(safe-area-inset-left));
+    right: max(16px, env(safe-area-inset-right));
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .realm-header {
+    pointer-events: auto;
+    padding: 10px 16px;
+    border-radius: 16px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .realm-index {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 10px;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--accent);
+    opacity: 0.9;
+  }
+
+  .realm-name {
+    font-size: clamp(1.05rem, 2.5vw, 1.3rem);
+    font-weight: 400;
+    letter-spacing: 0.16em;
+    margin-top: 2px;
+  }
+
+  .realm-en {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--text-soft);
+    margin-top: 2px;
+  }
+
+  .top-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .lucidity-pill {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 12px;
+    color: var(--text-soft);
+  }
+
+  .pips {
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .pip {
+    width: 7px;
+    height: 7px;
+    transform: rotate(45deg);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    background: transparent;
+    transition: all 0.5s ease;
+  }
+
+  .pip.lit {
+    background: var(--accent);
+    border-color: #fff6dc;
+    box-shadow: 0 0 10px rgba(243, 215, 164, 0.9);
+    transform: rotate(45deg) scale(1.18);
+  }
+
+  /* Poetic Whisper Banner */
+  #whisper-box {
+    position: absolute;
+    left: 50%;
+    top: 18%;
+    transform: translate(-50%, -10px);
+    max-width: min(86vw, 560px);
+    text-align: center;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #whisper-box.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .whisper-title {
+    font-size: 12px;
+    letter-spacing: 0.28em;
+    color: var(--accent);
+    margin-bottom: 6px;
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.6);
+  }
+
+  .whisper-text {
+    font-size: clamp(0.95rem, 2.4vw, 1.18rem);
+    font-weight: 300;
+    letter-spacing: 0.14em;
+    line-height: 1.7;
+    color: rgba(255, 255, 255, 0.94);
+    text-shadow: 0 2px 20px rgba(0, 0, 0, 0.75);
+  }
+
+  /* Bottom Control Dock */
+  .hud-bottom {
+    position: absolute;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: min(94vw, 680px);
+  }
+
+  .artifact-hint {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    color: rgba(245, 238, 220, 0.82);
+    background: rgba(10, 14, 28, 0.45);
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+
+  .artifact-hint.visible {
+    opacity: 1;
+  }
+
+  .dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 999px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: 0 10px 35px rgba(0, 0, 0, 0.35);
+  }
+
+  .dock-btn {
+    appearance: none;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 12px;
+    letter-spacing: 0.06em;
+    padding: 8px 13px;
+    border-radius: 999px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.25s ease;
+    white-space: nowrap;
+  }
+
+  .dock-btn:hover {
+    background: rgba(255, 255, 255, 0.14);
+    border-color: rgba(243, 215, 164, 0.5);
+  }
+
+  .dock-btn.active {
+    background: rgba(243, 215, 164, 0.22);
+    border-color: rgba(243, 215, 164, 0.8);
+    color: #fff6df;
+    box-shadow: 0 0 16px rgba(243, 215, 164, 0.25);
+  }
+
+  .dock-btn.gate-btn {
+    border-color: rgba(243, 215, 164, 0.45);
+    background: rgba(243, 215, 164, 0.12);
+    color: #ffefd0;
+  }
+
+  .dock-sep {
+    width: 1px;
+    height: 18px;
+    background: rgba(255, 255, 255, 0.14);
+    margin: 0 2px;
+  }
+
+  /* Help Modal */
+  #help-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(5, 8, 18, 0.65);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s ease, visibility 0.35s;
+  }
+
+  #help-modal.open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .help-card {
+    width: min(92vw, 460px);
+    padding: 26px 26px 22px;
+    border-radius: 22px;
+    background: rgba(14, 18, 34, 0.88);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+    color: var(--text-main);
+  }
+
+  .help-card h3 {
+    font-weight: 400;
+    letter-spacing: 0.18em;
+    font-size: 1.15rem;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+
+  .help-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-size: 13px;
+    line-height: 1.65;
+    color: rgba(235, 238, 252, 0.85);
+    margin-bottom: 18px;
+  }
+
+  .help-list b {
+    color: #fff;
+    font-weight: 600;
+  }
+
+  .help-close {
+    width: 100%;
+    padding: 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(243, 215, 164, 0.45);
+    background: rgba(243, 215, 164, 0.14);
+    color: #fff6e0;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    cursor: pointer;
+  }
+
+  /* Portal Transition Flash */
+  #portal-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(255, 250, 235, 0.96) 0%, rgba(160, 195, 255, 0.55) 45%, rgba(10, 14, 30, 0.9) 100%);
+    transition: opacity 0.65s ease;
+  }
+
+  @media (max-width: 600px) {
+    .dock {
+      border-radius: 20px;
+      padding: 8px;
+      gap: 6px;
+    }
+    .dock-btn {
+      padding: 7px 10px;
+      font-size: 11px;
+    }
+    .dock-sep {
+      display: none;
+    }
+    .realm-header {
+      padding: 8px 12px;
+    }
+    .lucidity-pill {
+      padding: 6px 10px;
+      font-size: 11px;
+    }
+  }
+</style>
+</head>
+<body>
+  <canvas id="dream-canvas"></canvas>
+  <div class="atmosphere-overlay"></div>
+  <div id="portal-flash"></div>
+
+  <!-- Intro Overlay -->
+  <div id="intro-overlay">
+    <div class="intro-badge">INTERACTIVE DREAMSCAPE · 交互式梦境作品</div>
+    <h1 class="intro-title">梦境之门</h1>
+    <p class="intro-subtitle">
+      这里没有固定的重力与时间。<br/>
+      轻触漂浮的记忆遗物，倾听梦境的回响，<br/>
+      穿过光之门扉，步入四重彼此相连的幻想之境。
+    </p>
+    <button id="enter-btn" type="button">步入梦境</button>
+    <div class="intro-hint">建议开启声音 · 支持鼠标 / 触控 / 键盘探索</div>
+  </div>
+
+  <!-- Main HUD -->
+  <div id="hud">
+    <div class="hud-top">
+      <div class="realm-header">
+        <div class="realm-index" id="realm-index">REALM I / IV</div>
+        <div class="realm-name" id="realm-name">镜潮之门</div>
+        <div class="realm-en" id="realm-en">Threshold of Mirror-Tide</div>
+      </div>
+
+      <div class="top-right">
+        <div class="lucidity-pill" title="已唤醒的梦境遗物">
+          <span>清醒度</span>
+          <div class="pips" id="lucidity-pips"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="whisper-box">
+      <div class="whisper-title" id="whisper-title"></div>
+      <div class="whisper-text" id="whisper-text"></div>
+    </div>
+
+    <div class="hud-bottom">
+      <div class="artifact-hint" id="artifact-hint">轻触发光遗物以唤醒梦境记忆</div>
+      <div class="dock">
+        <button class="dock-btn gate-btn" id="btn-gate" type="button" title="穿过梦境之门 (Space)">✦ 穿越门扉</button>
+        <div class="dock-sep"></div>
+        <button class="dock-btn" id="btn-gravity" type="button" title="翻转重力 (G)">⇅ 重力：自然</button>
+        <button class="dock-btn" id="btn-time" type="button" title="切换时间流速 (T)">◔ 时间：流动</button>
+        <div class="dock-sep"></div>
+        <button class="dock-btn active" id="btn-audio" type="button" title="开关梦境音景 (M)">♪ 音景</button>
+        <button class="dock-btn" id="btn-help" type="button" title="探索指南">？</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal">
+    <div class="help-card">
+      <h3>梦境探索指南</h3>
+      <ul class="help-list">
+        <li><b>探索视野：</b>移动鼠标或拖动屏幕环顾梦境；桌面端可用 <b>WASD / 方向键</b> 漫游，滚轮微调景深。</li>
+        <li><b>轻触与共鸣：</b>点击任意位置激起涟漪与泛音；<b>长按</b>可凝聚清醒漩涡，松开后绽放星尘。</li>
+        <li><b>唤醒遗物：</b>寻找并点击每重梦境中的 <b>3 件发光遗物</b>，它们会永久改变梦境生态与音乐层次。</li>
+        <li><b>穿越梦境之门：</b>点击中央的梦境之门或下方「穿越门扉」（快捷键 <b>Space</b>），在四重梦境间折跃。</li>
+        <li><b>改写规律：</b>随时切换<b>重力翻转 (G)</b> 与<b>时间流速 (T)</b>，观察梦境物理的奇妙变化。</li>
+      </ul>
+      <button class="help-close" id="btn-help-close" type="button">继续探索</button>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ============================================================================
+     1. REALM DEFINITIONS & POETIC LORE
+     ============================================================================ */
+  const REALMS = [
+    {
+      id: 'mirror-tide',
+      indexLabel: 'REALM I / IV',
+      name: '镜潮之门',
+      en: 'Threshold of Mirror-Tide',
+      enterWhisper: '海面是天空的倒影，门扉在潮汐呼吸间缓缓开启。',
+      skyTop: [10, 15, 38],
+      skyMid: [34, 42, 86],
+      skyHorizon: [188, 134, 158],
+      waterTint: [16, 22, 52],
+      accent: '#f5d7a1',
+      glow: [245, 215, 161],
+      particleColor: [255, 232, 195],
+      scale: [293.66, 329.63, 369.99, 415.30, 440.00, 493.88, 554.37, 587.33], // D Lydian
+      padFreqs: [146.83, 220.00, 293.66],
+      artifacts: [
+        {
+          id: 'bell',
+          name: '沉钟 · Sunken Bell',
+          whisper: '钟声从水底升起，整片夜海泛起了极光的涟漪。',
+          x: -0.34, y: 0.04, z: 0.65,
+          symbol: 'bell'
+        },
+        {
+          id: 'boat',
+          name: '纸舟 · Origami Vessel',
+          whisper: '一叶纸舟滑过镜面，拖曳出永不熄灭的星辉航迹。',
+          x: 0.32, y: 0.14, z: 0.55,
+          symbol: 'boat'
+        },
+        {
+          id: 'stair',
+          name: '逆梯 · Impossible Stair',
+          whisper: '失重的石阶在空中合拢，通往现实之外的彼岸。',
+          x: -0.22, y: -0.26, z: 0.82,
+          symbol: 'stair'
+        }
+      ]
+    },
+    {
+      id: 'inverted-library',
+      indexLabel: 'REALM II / IV',
+      name: '倒悬书海',
+      en: 'The Inverted Library of Clouds',
+      enterWhisper: '尘埃向上坠落，未写完的诗页化作白蛾在云拱间盘旋。',
+      skyTop: [22, 18, 36],
+      skyMid: [76, 52, 74],
+      skyHorizon: [228, 174, 118],
+      waterTint: [38, 28, 48],
+      accent: '#ffd996',
+      glow: [255, 206, 132],
+      particleColor: [255, 240, 210],
+      scale: [349.23, 392.00, 440.00, 523.25, 587.33, 698.46, 783.99], // F Major Pentatonic
+      padFreqs: [174.61, 261.63, 329.63],
+      artifacts: [
+        {
+          id: 'page',
+          name: '未写之页 · Unwritten Page',
+          whisper: '空白的书页舒展开来，浮现出只属于梦境的发光星符。',
+          x: -0.35, y: -0.14, z: 0.62,
+          symbol: 'page'
+        },
+        {
+          id: 'hourglass',
+          name: '沙漏之眼 · Eye of Sand',
+          whisper: '流沙在半空悬停，记忆沿着光弧逆流而上。',
+          x: 0.34, y: -0.20, z: 0.72,
+          symbol: 'hourglass'
+        },
+        {
+          id: 'chandelier',
+          name: '风铃吊灯 · Chandelier of Whispers',
+          whisper: '万千暖灯在倒悬的穹顶次第点亮，低语化作清越的乐音。',
+          x: 0.02, y: -0.34, z: 0.78,
+          symbol: 'chandelier'
+        }
+      ]
+    },
+    {
+      id: 'glass-forest',
+      indexLabel: 'REALM III / IV',
+      name: '琉璃森语',
+      en: 'The Glass-Fern Forest',
+      enterWhisper: '透明的蕨叶在雾中轻颤，每一次触碰都唤醒沉睡的萤光。',
+      skyTop: [6, 22, 32],
+      skyMid: [16, 62, 74],
+      skyHorizon: [88, 196, 178],
+      waterTint: [10, 38, 48],
+      accent: '#8cf7dc',
+      glow: [120, 245, 214],
+      particleColor: [175, 255, 232],
+      scale: [246.94, 277.18, 293.66, 329.63, 369.99, 415.30, 440.00, 493.88], // B Dorian
+      padFreqs: [123.47, 185.00, 293.66],
+      artifacts: [
+        {
+          id: 'dew',
+          name: '露珠之心 · Heart of Dew',
+          whisper: '液态琉璃在林间折射出七彩光晕，整片森林随之苏醒。',
+          x: -0.33, y: 0.08, z: 0.60,
+          symbol: 'dew'
+        },
+        {
+          id: 'stag',
+          name: '眠鹿之角 · Antler of the Stag',
+          whisper: '光影凝成的白鹿跃过迷雾，足迹所至皆绽放发光的晶蕨。',
+          x: 0.35, y: -0.06, z: 0.74,
+          symbol: 'stag'
+        },
+        {
+          id: 'spore',
+          name: '回声孢子 · Echo Spore',
+          whisper: '所有悬浮的孢子开始同频脉动，如同整片森林的呼吸。',
+          x: -0.14, y: -0.28, z: 0.80,
+          symbol: 'spore'
+        }
+      ]
+    },
+    {
+      id: 'astral-cocoon',
+      indexLabel: 'REALM IV / IV',
+      name: '星穹之茧',
+      en: 'The Astral Cocoon',
+      enterWhisper: '你唤醒的所有记忆都在此化作星轨，指尖所触之处皆可织梦。',
+      skyTop: [6, 5, 18],
+      skyMid: [26, 18, 56],
+      skyHorizon: [124, 86, 178],
+      waterTint: [12, 8, 28],
+      accent: '#e8c4ff',
+      glow: [228, 186, 255],
+      particleColor: [242, 224, 255],
+      scale: [329.63, 369.99, 415.30, 466.16, 493.88, 554.37, 622.25, 659.25], // E Lydian
+      padFreqs: [164.81, 246.94, 329.63],
+      artifacts: [] // Displays all awakened memories as orbiting constellations!
+    }
+  ];
+
+  /* ============================================================================
+     2. PROCEDURAL WEB AUDIO ENGINE
+     ============================================================================ */
+  class DreamAudio {
+    constructor() {
+      this.ctx = null;
+      this.master = null;
+      this.enabled = true;
+      this.started = false;
+      this.padNodes = [];
+      this.delayNode = null;
+      this.filterNode = null;
+    }
+
+    init() {
+      if (this.started) {
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        return;
+      }
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      this.ctx = new AudioCtx();
+      this.master = this.ctx.createGain();
+      this.master.gain.setValueAtTime(0.0001, this.ctx.currentTime);
+      this.master.gain.exponentialRampToValueAtTime(this.enabled ? 0.42 : 0.0001, this.ctx.currentTime + 2.0);
+      this.master.connect(this.ctx.destination);
+
+      // Dreamy stereo-like feedback delay for lush reverb feel
+      this.delayNode = this.ctx.createDelay(1.2);
+      this.delayNode.delayTime.value = 0.42;
+      const fb = this.ctx.createGain();
+      fb.gain.value = 0.42;
+      const delayFilter = this.ctx.createBiquadFilter();
+      delayFilter.type = 'lowpass';
+      delayFilter.frequency.value = 1800;
+
+      this.delayNode.connect(delayFilter);
+      delayFilter.connect(fb);
+      fb.connect(this.delayNode);
+      delayFilter.connect(this.master);
+
+      this.filterNode = this.ctx.createBiquadFilter();
+      this.filterNode.type = 'lowpass';
+      this.filterNode.frequency.value = 520;
+      this.filterNode.Q.value = 1.2;
+      this.filterNode.connect(this.master);
+      this.filterNode.connect(this.delayNode);
+
+      this.started = true;
+      this.setRealmPad(REALMS[0]);
+    }
+
+    setEnabled(flag) {
+      this.enabled = flag;
+      if (!this.ctx || !this.master) return;
+      const now = this.ctx.currentTime;
+      this.master.gain.cancelScheduledValues(now);
+      this.master.gain.setTargetAtTime(flag ? 0.42 : 0.0001, now, 0.25);
+    }
+
+    setRealmPad(realm) {
+      if (!this.started || !this.ctx) return;
+      const now = this.ctx.currentTime;
+      // Fade out previous pad
+      for (const node of this.padNodes) {
+        try {
+          node.gain.gain.cancelScheduledValues(now);
+          node.gain.gain.setTargetAtTime(0.0001, now, 0.6);
+          node.osc.stop(now + 2.2);
+        } catch (e) {}
+      }
+      this.padNodes = [];
+
+      // Create warm new pad
+      realm.padFreqs.forEach((freq, i) => {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = i === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.detune.setValueAtTime((i - 1) * 6, now);
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.setTargetAtTime(i === 0 ? 0.14 : 0.065, now, 1.4);
+
+        osc.connect(gain);
+        gain.connect(this.filterNode);
+        osc.start(now);
+        this.padNodes.push({ osc, gain });
+      });
+    }
+
+    playNote(freq, duration = 2.4, volume = 0.18, type = 'sine') {
+      if (!this.started || !this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const harmonic = this.ctx.createOscillator();
+      const env = this.ctx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      harmonic.type = 'sine';
+      harmonic.frequency.setValueAtTime(freq * 2, now);
+
+      const harmGain = this.ctx.createGain();
+      harmGain.gain.value = 0.22;
+
+      env.gain.setValueAtTime(0.0001, now);
+      env.gain.linearRampToValueAtTime(volume, now + 0.03);
+      env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(env);
+      harmonic.connect(harmGain);
+      harmGain.connect(env);
+      env.connect(this.master);
+      env.connect(this.delayNode);
+
+      osc.start(now);
+      harmonic.start(now);
+      osc.stop(now + duration + 0.05);
+      harmonic.stop(now + duration + 0.05);
+    }
+
+    playChimeForRealm(realm, normalizedX = 0.5) {
+      const scale = realm.scale;
+      const idx = Math.max(0, Math.min(scale.length - 1, Math.floor(normalizedX * scale.length)));
+      const freq = scale[idx] * (Math.random() > 0.72 ? 2 : 1);
+      this.playNote(freq, 2.2, 0.14, 'sine');
+    }
+
+    playArtifactAwaken(realm) {
+      if (!this.started || !this.ctx || !this.enabled) return;
+      const scale = realm.scale;
+      [0, 2, 4, 6].forEach((step, i) => {
+        const freq = scale[step % scale.length] * (step >= scale.length ? 2 : 1);
+        setTimeout(() => this.playNote(freq, 3.2, 0.16, 'triangle'), i * 110);
+      });
+    }
+
+    playPortalWarp() {
+      if (!this.started || !this.ctx || !this.enabled) return;
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, now);
+      osc.frequency.exponentialRampToValueAtTime(520, now + 0.7);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 1.6);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.22, now + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.7);
+
+      osc.connect(gain);
+      gain.connect(this.master);
+      gain.connect(this.delayNode);
+      osc.start(now);
+      osc.stop(now + 1.8);
+    }
+
+    setTimeMood(timeScale) {
+      if (!this.filterNode || !this.ctx) return;
+      const targetFreq = timeScale < 0 ? 320 : timeScale < 0.6 ? 380 : 620;
+      this.filterNode.frequency.setTargetAtTime(targetFreq, this.ctx.currentTime, 0.4);
+    }
+  }
+
+  /* ============================================================================
+     3. CORE STATE & DOM REFERENCES
+     ============================================================================ */
+  const canvas = document.getElementById('dream-canvas');
+  const ctx = canvas.getContext('2d', { alpha: false });
+  const introOverlay = document.getElementById('intro-overlay');
+  const enterBtn = document.getElementById('enter-btn');
+  const hud = document.getElementById('hud');
+  const portalFlash = document.getElementById('portal-flash');
+  const whisperBox = document.getElementById('whisper-box');
+  const whisperTitle = document.getElementById('whisper-title');
+  const whisperText = document.getElementById('whisper-text');
+  const artifactHint = document.getElementById('artifact-hint');
+  const lucidityPipsEl = document.getElementById('lucidity-pips');
+
+  const realmIndexEl = document.getElementById('realm-index');
+  const realmNameEl = document.getElementById('realm-name');
+  const realmEnEl = document.getElementById('realm-en');
+
+  const btnGate = document.getElementById('btn-gate');
+  const btnGravity = document.getElementById('btn-gravity');
+  const btnTime = document.getElementById('btn-time');
+  const btnAudio = document.getElementById('btn-audio');
+  const btnHelp = document.getElementById('btn-help');
+  const helpModal = document.getElementById('help-modal');
+  const btnHelpClose = document.getElementById('btn-help-close');
+
+  const audio = new DreamAudio();
+
+  const state = {
+    started: false,
+    width: window.innerWidth,
+    height: window.innerHeight,
+    dpr: Math.min(window.devicePixelRatio || 1, 2),
+    realmIndex: 0,
+    time: 0,
+    realTime: 0,
+    gravityMode: 0, // 0: natural, 1: inverted, 2: zero-g
+    gravityVal: 1,
+    timeMode: 0, // 0: normal (1.0), 1: slow-dream (0.28), 2: reverse (-0.65)
+    timeScale: 1,
+    awakened: new Set(),
+    // Camera & exploration
+    camX: 0,
+    camY: 0,
+    targetCamX: 0,
+    targetCamY: 0,
+    camDepth: 0,
+    targetDepth: 0,
+    // Pointer & vortex
+    pointerX: 0.5,
+    pointerY: 0.5,
+    pointerDown: false,
+    holdTime: 0,
+    dragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    hoveredTarget: null,
+    // Portal transition
+    warping: false,
+    warpProgress: 0,
+    // Keys
+    keys: new Set(),
+    // Dynamic entities
+    particles: [],
+    ripples: [],
+    silkThreads: [],
+    boats: [],
+    stagProgress: -1,
+    whisperTimer: null
+  };
+
+  /* ============================================================================
+     4. INITIALIZE LUCIDITY PIPS & PARTICLES
+     ============================================================================ */
+  const TOTAL_ARTIFACTS = 9;
+  for (let i = 0; i < TOTAL_ARTIFACTS; i++) {
+    const pip = document.createElement('div');
+    pip.className = 'pip';
+    lucidityPipsEl.appendChild(pip);
+  }
+
+  function updateLucidityUI() {
+    const count = state.awakened.size;
+    const pips = lucidityPipsEl.children;
+    for (let i = 0; i < pips.length; i++) {
+      pips[i].classList.toggle('lit', i < count);
+    }
+  }
+
+  function showWhisper(title, text, duration = 4600) {
+    whisperTitle.textContent = title;
+    whisperText.textContent = text;
+    whisperBox.classList.add('show');
+    if (state.whisperTimer) clearTimeout(state.whisperTimer);
+    state.whisperTimer = setTimeout(() => {
+      whisperBox.classList.remove('show');
+    }, duration);
+  }
+
+  function initParticles() {
+    state.particles = [];
+    const count = state.width < 640 ? 95 : 155;
+    for (let i = 0; i < count; i++) {
+      state.particles.push({
+        x: Math.random(),
+        y: Math.random(),
+        z: 0.2 + Math.random() * 0.9,
+        vx: (Math.random() - 0.5) * 0.00035,
+        vy: (Math.random() - 0.5) * 0.00035,
+        size: 1.2 + Math.random() * 2.8,
+        phase: Math.random() * Math.PI * 2,
+        rot: Math.random() * Math.PI * 2,
+        rotSpeed: (Math.random() - 0.5) * 0.02
+      });
+    }
+  }
+
+  function resize() {
+    state.width = window.innerWidth;
+    state.height = window.innerHeight;
+    state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(state.width * state.dpr);
+    canvas.height = Math.floor(state.height * state.dpr);
+    ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+  initParticles();
+
+  /* ============================================================================
+     5. REALM SWITCHING & PORTAL WARP
+     ============================================================================ */
+  function updateRealmHUD() {
+    const r = REALMS[state.realmIndex];
+    realmIndexEl.textContent = r.indexLabel;
+    realmNameEl.textContent = r.name;
+    realmEnEl.textContent = r.en;
+  }
+
+  function triggerPortalWarp(nextIndex) {
+    if (state.warping) return;
+    state.warping = true;
+    state.warpProgress = 0;
+    audio.playPortalWarp();
+    portalFlash.style.opacity = '0.92';
+
+    setTimeout(() => {
+      state.realmIndex = (nextIndex !== undefined ? nextIndex : (state.realmIndex + 1) % REALMS.length);
+      state.targetDepth = 0;
+      state.camDepth = 0;
+      state.ripples = [];
+      state.silkThreads = [];
+      const realm = REALMS[state.realmIndex];
+      updateRealmHUD();
+      audio.setRealmPad(realm);
+      portalFlash.style.opacity = '0';
+
+      setTimeout(() => {
+        state.warping = false;
+        showWhisper(realm.name + ' · ' + realm.en, realm.enterWhisper, 5200);
+      }, 450);
+    }, 620);
+  }
+
+  /* ============================================================================
+     6. PROJECTION & GEOMETRY HELPERS
+     ============================================================================ */
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+  function projectPoint(nx, ny, nz) {
+    // nx, ny in [-1, 1], nz in [0.2, 1.5]
+    const w = state.width;
+    const h = state.height;
+    const depth = clamp(nz - state.camDepth * 0.25, 0.22, 1.8);
+    const scale = 1 / depth;
+    const px = w * 0.5 + (nx - state.camX * 0.35) * w * 0.48 * scale;
+    const py = h * 0.52 + (ny - state.camY * 0.28) * h * 0.48 * scale;
+    return { x: px, y: py, scale };
+  }
+
+  function getGateScreenPos() {
+    const floatY = Math.sin(state.time * 0.9) * 0.015 * state.gravityVal;
+    const pos = projectPoint(0, -0.06 + floatY, 0.95);
+    const radius = Math.min(state.width, state.height) * 0.13 * pos.scale;
+    return { x: pos.x, y: pos.y, r: radius };
+  }
+
+  function getArtifactScreenPos(art) {
+    const bob = Math.sin(state.time * 1.4 + art.x * 8) * 0.018 * (state.gravityVal === 0 ? 1.8 : state.gravityVal);
+    const pos = projectPoint(art.x, art.y + bob, art.z);
+    const r = Math.max(22, Math.min(state.width, state.height) * 0.036 * pos.scale);
+    return { x: pos.x, y: pos.y, r, scale: pos.scale };
+  }
+
+  /* ============================================================================
+     7. INTERACTION HANDLERS (MOUSE, TOUCH, KEYBOARD, HUD)
+     ============================================================================ */
+  function addRipple(x, y, maxR = 160, color = null) {
+    const r = REALMS[state.realmIndex];
+    state.ripples.push({
+      x, y,
+      r: 8,
+      maxR,
+      alpha: 0.85,
+      color: color || r.glow
+    });
+  }
+
+  function awakenArtifact(art, sx, sy) {
+    const realm = REALMS[state.realmIndex];
+    const isNew = !state.awakened.has(art.id);
+    state.awakened.add(art.id);
+    updateLucidityUI();
+    audio.playArtifactAwaken(realm);
+    addRipple(sx, sy, 280, [255, 244, 210]);
+    addRipple(sx, sy, 180, realm.glow);
+
+    // Burst luminous particles
+    for (let i = 0; i < 18; i++) {
+      const ang = (Math.PI * 2 * i) / 18;
+      state.particles.push({
+        x: sx / state.width,
+        y: sy / state.height,
+        z: 0.55,
+        vx: Math.cos(ang) * 0.0022,
+        vy: Math.sin(ang) * 0.0022,
+        size: 2.5 + Math.random() * 2.5,
+        phase: Math.random() * Math.PI * 2,
+        rot: 0,
+        rotSpeed: 0.03,
+        ephemeral: true,
+        life: 1.0
+      });
+    }
+
+    // Special artifact triggers
+    if (art.id === 'boat') {
+      state.boats.push({ x: sx / state.width, y: 0.62 + Math.random() * 0.14, vx: 0.00055, trail: [] });
+    }
+    if (art.id === 'stag') {
+      state.stagProgress = 0;
+    }
+
+    const prefix = isNew ? '✦ 记忆唤醒 · ' : '✦ 记忆共鸣 · ';
+    showWhisper(prefix + art.name, art.whisper, 4800);
+  }
+
+  function handleTap(clientX, clientY) {
+    if (!state.started || state.warping) return;
+    const realm = REALMS[state.realmIndex];
+
+    // 1. Check Artifacts first
+    for (const art of realm.artifacts) {
+      const pos = getArtifactScreenPos(art);
+      const dist = Math.hypot(clientX - pos.x, clientY - pos.y);
+      if (dist <= pos.r * 1.45) {
+        awakenArtifact(art, pos.x, pos.y);
+        return;
+      }
+    }
+
+    // 2. Check Dream Gate
+    const gate = getGateScreenPos();
+    const gateDist = Math.hypot(clientX - gate.x, clientY - gate.y);
+    if (gateDist <= gate.r * 1.05) {
+      triggerPortalWarp();
+      return;
+    }
+
+    // 3. Otherwise: dream ripple + musical note (+ silk thread in Astral Cocoon)
+    addRipple(clientX, clientY, 150);
+    audio.playChimeForRealm(realm, clientX / state.width);
+
+    if (realm.id === 'astral-cocoon') {
+      state.silkThreads.push({
+        x: clientX,
+        y: clientY,
+        life: 1.0
+      });
+      if (state.silkThreads.length > 24) state.silkThreads.shift();
+    }
+  }
+
+  // Pointer events
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!state.started) return;
+    state.pointerDown = true;
+    state.holdTime = 0;
+    state.dragging = false;
+    state.dragStartX = e.clientX;
+    state.dragStartY = e.clientY;
+    state.pointerX = e.clientX / state.width;
+    state.pointerY = e.clientY / state.height;
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    const nx = e.clientX / state.width;
+    const ny = e.clientY / state.height;
+    state.pointerX = nx;
+    state.pointerY = ny;
+
+    if (state.pointerDown) {
+      const dx = e.clientX - state.dragStartX;
+      const dy = e.clientY - state.dragStartY;
+      if (Math.hypot(dx, dy) > 8) {
+        state.dragging = true;
+        state.targetCamX = clamp(state.targetCamX - dx * 0.0018, -0.7, 0.7);
+        state.targetCamY = clamp(state.targetCamY - dy * 0.0015, -0.45, 0.45);
+        state.dragStartX = e.clientX;
+        state.dragStartY = e.clientY;
+      }
+    } else if (state.started) {
+      // Gentle desktop parallax
+      state.targetCamX = lerp(state.targetCamX, (nx - 0.5) * 0.42, 0.08);
+      state.targetCamY = lerp(state.targetCamY, (ny - 0.5) * 0.28, 0.08);
+    }
+
+    // Hover detection for cursor & hint
+    if (state.started && !state.warping) {
+      const realm = REALMS[state.realmIndex];
+      let found = null;
+      for (const art of realm.artifacts) {
+        const pos = getArtifactScreenPos(art);
+        if (Math.hypot(e.clientX - pos.x, e.clientY - pos.y) <= pos.r * 1.45) {
+          found = { type: 'artifact', label: (state.awakened.has(art.id) ? '再次共鸣：' : '轻触唤醒：') + art.name };
+          break;
+        }
+      }
+      if (!found) {
+        const gate = getGateScreenPos();
+        if (Math.hypot(e.clientX - gate.x, e.clientY - gate.y) <= gate.r * 1.05) {
+          found = { type: 'gate', label: '✦ 轻触梦境之门，穿越至下一重梦境' };
+        }
+      }
+      state.hoveredTarget = found;
+      canvas.style.cursor = found ? 'pointer' : 'crosshair';
+      if (found) {
+        artifactHint.textContent = found.label;
+        artifactHint.classList.add('visible');
+      } else {
+        artifactHint.classList.remove('visible');
+      }
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (!state.pointerDown) return;
+    const wasHold = state.holdTime > 0.45;
+    state.pointerDown = false;
+    if (wasHold) {
+      // Release Lucid Vortex bloom!
+      addRipple(e.clientX, e.clientY, 240, [255, 245, 220]);
+      audio.playChimeForRealm(REALMS[state.realmIndex], e.clientX / state.width);
+    } else if (!state.dragging) {
+      handleTap(e.clientX, e.clientY);
+    }
+    state.holdTime = 0;
+    state.dragging = false;
+  });
+
+  window.addEventListener('wheel', (e) => {
+    if (!state.started) return;
+    state.targetDepth = clamp(state.targetDepth + e.deltaY * 0.0008, -0.45, 0.65);
+  }, { passive: true });
+
+  // Keyboard
+  window.addEventListener('keydown', (e) => {
+    if (!state.started) {
+      if (e.code === 'Space' || e.code === 'Enter') enterDream();
+      return;
+    }
+    state.keys.add(e.code);
+    if (e.code === 'Space') {
+      e.preventDefault();
+      triggerPortalWarp();
+    } else if (e.code === 'KeyG') {
+      cycleGravity();
+    } else if (e.code === 'KeyT') {
+      cycleTime();
+    } else if (e.code === 'KeyM') {
+      toggleAudio();
+    } else if (e.code === 'Escape') {
+      helpModal.classList.remove('open');
+    }
+  });
+  window.addEventListener('keyup', (e) => state.keys.delete(e.code));
+
+  // Controls
+  function cycleGravity() {
+    state.gravityMode = (state.gravityMode + 1) % 3;
+    const labels = ['⇅ 重力：自然', '⇅ 重力：倒悬', '⇅ 重力：失重'];
+    btnGravity.textContent = labels[state.gravityMode];
+    btnGravity.classList.toggle('active', state.gravityMode !== 0);
+    audio.playNote(state.gravityMode === 1 ? 523.25 : state.gravityMode === 2 ? 392.0 : 293.66, 1.4, 0.12);
+  }
+
+  function cycleTime() {
+    state.timeMode = (state.timeMode + 1) % 3;
+    const labels = ['◔ 时间：流动', '◔ 时间：慢梦', '◔ 时间：逆流'];
+    const scales = [1.0, 0.28, -0.65];
+    btnTime.textContent = labels[state.timeMode];
+    btnTime.classList.toggle('active', state.timeMode !== 0);
+    audio.setTimeMood(scales[state.timeMode]);
+    audio.playNote(state.timeMode === 2 ? 261.63 : 440.0, 1.5, 0.12);
+  }
+
+  function toggleAudio() {
+    const next = !audio.enabled;
+    audio.setEnabled(next);
+    btnAudio.classList.toggle('active', next);
+    btnAudio.textContent = next ? '♪ 音景' : '✕ 静音';
+  }
+
+  function enterDream() {
+    if (state.started) return;
+    state.started = true;
+    audio.init();
+    introOverlay.classList.add('hidden');
+    hud.classList.add('visible');
+    updateRealmHUD();
+    const realm = REALMS[state.realmIndex];
+    setTimeout(() => {
+      showWhisper(realm.name + ' · ' + realm.en, realm.enterWhisper, 5200);
+    }, 600);
+  }
+
+  enterBtn.addEventListener('click', enterDream);
+  btnGate.addEventListener('click', () => triggerPortalWarp());
+  btnGravity.addEventListener('click', cycleGravity);
+  btnTime.addEventListener('click', cycleTime);
+  btnAudio.addEventListener('click', toggleAudio);
+  btnHelp.addEventListener('click', () => helpModal.classList.add('open'));
+  btnHelpClose.addEventListener('click', () => helpModal.classList.remove('open'));
+  helpModal.addEventListener('click', (e) => {
+    if (e.target === helpModal) helpModal.classList.remove('open');
+  });
+
+  /* ============================================================================
+     8. RENDERING ENGINE — DREAMSCAPES, GATE, ARTIFACTS & EFFECTS
+     ============================================================================ */
+  function rgb(arr, a = 1) {
+    return `rgba(${arr[0]},${arr[1]},${arr[2]},${a})`;
+  }
+
+  function drawSkyAndHorizon(realm) {
+    const w = state.width;
+    const h = state.height;
+    const horizonY = h * (0.58 - state.camY * 0.18);
+
+    // Sky gradient
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+    skyGrad.addColorStop(0, rgb(realm.skyTop));
+    skyGrad.addColorStop(0.58, rgb(realm.skyMid));
+    skyGrad.addColorStop(1, rgb(realm.skyHorizon));
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, horizonY + 2);
+
+    // Ambient celestial glow behind the Gate
+    const gate = getGateScreenPos();
+    const sunGrad = ctx.createRadialGradient(gate.x, gate.y, 10, gate.x, gate.y, Math.max(w, h) * 0.48);
+    sunGrad.addColorStop(0, rgb(realm.glow, 0.34));
+    sunGrad.addColorStop(0.4, rgb(realm.glow, 0.1));
+    sunGrad.addColorStop(1, rgb(realm.glow, 0));
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Lower surface (mirror-sea / cloud floor / misty moss / astral void)
+    const floorGrad = ctx.createLinearGradient(0, horizonY, 0, h);
+    floorGrad.addColorStop(0, rgb(realm.skyHorizon, 0.55));
+    floorGrad.addColorStop(0.28, rgb(realm.waterTint, 0.92));
+    floorGrad.addColorStop(1, rgb(realm.skyTop, 1));
+    ctx.fillStyle = floorGrad;
+    ctx.fillRect(0, horizonY, w, h - horizonY);
+
+    return horizonY;
+  }
+
+  function drawMirrorTideDetails(horizonY) {
+    const w = state.width;
+    const h = state.height;
+    const bellLit = state.awakened.has('bell');
+    const stairLit = state.awakened.has('stair');
+
+    // Aurora curtains in sky (stronger when Sunken Bell is awakened)
+    const auroraAlpha = bellLit ? 0.28 : 0.1;
+    ctx.save();
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      const baseY = horizonY * (0.32 + i * 0.14);
+      ctx.moveTo(0, baseY);
+      for (let x = 0; x <= w; x += 40) {
+        const wave = Math.sin(x * 0.004 + state.time * (0.4 + i * 0.15) + i) * 28;
+        ctx.lineTo(x, baseY + wave);
+      }
+      ctx.lineTo(w, 0);
+      ctx.lineTo(0, 0);
+      ctx.closePath();
+      const g = ctx.createLinearGradient(0, baseY - 60, 0, baseY + 50);
+      g.addColorStop(0, 'rgba(130, 220, 255, 0)');
+      g.addColorStop(0.5, `rgba(${bellLit ? '160, 240, 225' : '180, 170, 245'}, ${auroraAlpha})`);
+      g.addColorStop(1, 'rgba(245, 215, 161, 0)');
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // Distant impossible stone arches + mirror reflections
+    const arches = [-0.55, -0.28, 0.28, 0.58];
+    arches.forEach((ax, idx) => {
+      const p = projectPoint(ax, -0.05, 1.1 + (idx % 2) * 0.2);
+      const archW = 46 * p.scale;
+      const archH = 120 * p.scale;
+      const baseY = horizonY + 4;
+
+      // Upper arch
+      ctx.save();
+      ctx.strokeStyle = 'rgba(225, 220, 245, 0.22)';
+      ctx.lineWidth = Math.max(2, 4 * p.scale);
+      ctx.beginPath();
+      ctx.moveTo(p.x - archW * 0.5, baseY);
+      ctx.lineTo(p.x - archW * 0.5, baseY - archH * 0.65);
+      ctx.arc(p.x, baseY - archH * 0.65, archW * 0.5, Math.PI, 0, false);
+      ctx.lineTo(p.x + archW * 0.5, baseY);
+      ctx.stroke();
+
+      // Mirror reflection in water
+      ctx.strokeStyle = 'rgba(245, 215, 161, 0.12)';
+      ctx.beginPath();
+      ctx.moveTo(p.x - archW * 0.5, baseY);
+      ctx.lineTo(p.x - archW * 0.5, baseY + archH * 0.55);
+      ctx.arc(p.x, baseY + archH * 0.55, archW * 0.5, Math.PI, 0, true);
+      ctx.lineTo(p.x + archW * 0.5, baseY);
+      ctx.stroke();
+      ctx.restore();
+    });
+
+    // Floating spiral stair monoliths when Impossible Stair is awakened
+    if (stairLit) {
+      ctx.save();
+      for (let i = 0; i < 9; i++) {
+        const t = i / 8;
+        const sx = -0.32 + t * 0.28;
+        const sy = 0.02 - t * 0.32 + Math.sin(state.time * 1.2 + i) * 0.012 * state.gravityVal;
+        const p = projectPoint(sx, sy, 0.9 - t * 0.15);
+        ctx.fillStyle = `rgba(245, 225, 185, ${0.28 + t * 0.35})`;
+        ctx.fillRect(p.x - 18 * p.scale, p.y - 3 * p.scale, 36 * p.scale, 6 * p.scale);
+      }
+      ctx.restore();
+    }
+
+    // Sailing paper boats
+    state.boats.forEach((b) => {
+      b.x += b.vx * state.timeScale;
+      if (b.x > 1.1) b.x = -0.1;
+      const bx = b.x * w;
+      const by = b.y * h + Math.sin(state.time * 2 + b.x * 12) * 3;
+      b.trail.push({ x: bx, y: by });
+      if (b.trail.length > 36) b.trail.shift();
+
+      // Luminous wake
+      ctx.beginPath();
+      b.trail.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y + 4);
+        else ctx.lineTo(pt.x, pt.y + 4);
+      });
+      ctx.strokeStyle = 'rgba(245, 215, 161, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Origami boat silhouette
+      ctx.fillStyle = 'rgba(255, 248, 232, 0.9)';
+      ctx.beginPath();
+      ctx.moveTo(bx - 12, by);
+      ctx.lineTo(bx + 12, by);
+      ctx.lineTo(bx + 7, by + 5);
+      ctx.lineTo(bx - 7, by + 5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(bx - 5, by);
+      ctx.lineTo(bx, by - 9);
+      ctx.lineTo(bx + 5, by);
+      ctx.closePath();
+      ctx.fill();
+    });
+
+    // Subtle horizontal shimmer lines on water
+    ctx.strokeStyle = 'rgba(255, 238, 210, 0.08)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 14; i++) {
+      const y = horizonY + 12 + Math.pow(i / 14, 1.6) * (h - horizonY - 16);
+      const offset = Math.sin(state.time * 0.8 + i * 1.3) * 30;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.15 + offset, y);
+      ctx.lineTo(w * 0.85 + offset, y);
+      ctx.stroke();
+    }
+  }
+
+  function drawInvertedLibraryDetails(horizonY) {
+    const w = state.width;
+    const h = state.height;
+    const lit = state.awakened.has('chandelier');
+
+    // Upside-down cathedral columns hanging from top
+    ctx.save();
+    for (let i = -3; i <= 3; i++) {
+      if (i === 0) continue;
+      const p = projectPoint(i * 0.26, -0.45, 0.95 + Math.abs(i) * 0.08);
+      const colW = 24 * p.scale;
+      const colH = (160 + (Math.abs(i) % 2) * 55) * p.scale;
+      const grad = ctx.createLinearGradient(p.x, 0, p.x, colH);
+      grad.addColorStop(0, 'rgba(38, 26, 48, 0.85)');
+      grad.addColorStop(1, 'rgba(228, 174, 118, 0.12)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(p.x - colW * 0.5, 0, colW, colH);
+
+      // Warm hanging lantern if chandelier awakened
+      if (lit) {
+        const ly = colH + 14 + Math.sin(state.time * 1.4 + i) * 6;
+        const lg = ctx.createRadialGradient(p.x, ly, 2, p.x, ly, 26);
+        lg.addColorStop(0, 'rgba(255, 240, 190, 0.9)');
+        lg.addColorStop(1, 'rgba(255, 190, 100, 0)');
+        ctx.fillStyle = lg;
+        ctx.beginPath();
+        ctx.arc(p.x, ly, 26, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Upward golden dust beams
+    for (let i = 0; i < 4; i++) {
+      const bx = w * (0.2 + i * 0.2) + Math.sin(state.time * 0.2 + i) * 20;
+      const g = ctx.createLinearGradient(bx, h, bx + 60, 0);
+      g.addColorStop(0, 'rgba(255, 210, 140, 0.08)');
+      g.addColorStop(1, 'rgba(255, 210, 140, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.moveTo(bx - 35, h);
+      ctx.lineTo(bx + 35, h);
+      ctx.lineTo(bx + 95, 0);
+      ctx.lineTo(bx + 25, 0);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawGlassForestDetails(horizonY) {
+    const w = state.width;
+    const h = state.height;
+    const sporeLit = state.awakened.has('spore');
+    const dewLit = state.awakened.has('dew');
+    const pulse = sporeLit ? (0.85 + Math.sin(state.time * 2.4) * 0.25) : 1;
+
+    // Translucent swaying glass ferns along bottom
+    ctx.save();
+    const fernCount = 11;
+    for (let i = 0; i < fernCount; i++) {
+      const fx = (i / (fernCount - 1)) * w;
+      const baseH = 95 + (i % 3) * 42;
+      const pointerDist = Math.abs(fx - state.pointerX * w);
+      const bend = pointerDist < 160 ? ((fx - state.pointerX * w) / 160) * 38 : 0;
+      const sway = Math.sin(state.time * 1.1 + i * 0.9) * 14 + bend;
+
+      ctx.strokeStyle = `rgba(130, 248, 220, ${(0.22 + (i % 2) * 0.14) * pulse})`;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(fx, h + 10);
+      ctx.quadraticCurveTo(fx + sway * 0.5, h - baseH * 0.55, fx + sway, h - baseH);
+      ctx.stroke();
+
+      // Glowing tip bulb
+      ctx.fillStyle = `rgba(180, 255, 238, ${0.6 * pulse})`;
+      ctx.beginPath();
+      ctx.arc(fx + sway, h - baseH, 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Prism caustic arc if Heart of Dew awakened
+    if (dewLit) {
+      const g = ctx.createRadialGradient(w * 0.5, horizonY * 0.7, 20, w * 0.5, horizonY * 0.7, w * 0.45);
+      g.addColorStop(0, 'rgba(160, 255, 240, 0.16)');
+      g.addColorStop(0.5, 'rgba(180, 150, 255, 0.08)');
+      g.addColorStop(1, 'rgba(120, 245, 214, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Ghostly luminous stag leaping across background when triggered
+    if (state.stagProgress >= 0 && state.stagProgress <= 1.2) {
+      state.stagProgress += 0.004 * Math.max(0.2, Math.abs(state.timeScale));
+      const sx = lerp(-80, w + 80, state.stagProgress);
+      const sy = horizonY - 30 - Math.abs(Math.sin(state.stagProgress * Math.PI * 4)) * 38;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.strokeStyle = 'rgba(210, 255, 245, 0.78)';
+      ctx.lineWidth = 2.5;
+      ctx.shadowColor = '#8cf7dc';
+      ctx.shadowBlur = 18;
+      // Stylized stag body & antlers
+      ctx.beginPath();
+      ctx.moveTo(-24, 6);
+      ctx.quadraticCurveTo(0, -6, 22, -4);
+      ctx.lineTo(30, -22); // neck
+      ctx.lineTo(38, -24); // head
+      // Antlers
+      ctx.moveTo(31, -24);
+      ctx.lineTo(26, -40);
+      ctx.moveTo(28, -32);
+      ctx.lineTo(20, -35);
+      ctx.moveTo(33, -24);
+      ctx.lineTo(38, -42);
+      ctx.stroke();
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawAstralCocoonDetails() {
+    const w = state.width;
+    const h = state.height;
+    const gate = getGateScreenPos();
+
+    // Orbiting constellations representing all awakened memories
+    const awakenedArr = Array.from(state.awakened);
+    ctx.save();
+    awakenedArr.forEach((id, idx) => {
+      const ang = state.time * 0.25 + (idx / Math.max(1, awakenedArr.length)) * Math.PI * 2;
+      const rx = Math.min(w, h) * (0.24 + (idx % 3) * 0.065);
+      const ry = rx * 0.56;
+      const ox = gate.x + Math.cos(ang) * rx;
+      const oy = gate.y + Math.sin(ang) * ry;
+
+      // Orbit ring
+      ctx.strokeStyle = 'rgba(232, 196, 255, 0.08)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.ellipse(gate.x, gate.y, rx, ry, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Memory star
+      const sg = ctx.createRadialGradient(ox, oy, 1, ox, oy, 16);
+      sg.addColorStop(0, 'rgba(255, 245, 220, 0.95)');
+      sg.addColorStop(1, 'rgba(232, 196, 255, 0)');
+      ctx.fillStyle = sg;
+      ctx.beginPath();
+      ctx.arc(ox, oy, 16, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    // User-woven silk threads between clicked stars
+    if (state.silkThreads.length > 1) {
+      ctx.beginPath();
+      state.silkThreads.forEach((pt, idx) => {
+        if (idx === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      });
+      ctx.strokeStyle = 'rgba(240, 210, 255, 0.42)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawDreamGate(realm) {
+    const gate = getGateScreenPos();
+    const { x, y, r } = gate;
+    const isHovered = state.hoveredTarget && state.hoveredTarget.type === 'gate';
+    const pulse = 1 + Math.sin(state.time * 1.6) * 0.035;
+
+    ctx.save();
+    ctx.translate(x, y);
+
+    // Outer luminous halo
+    const halo = ctx.createRadialGradient(0, 0, r * 0.25, 0, 0, r * (isHovered ? 2.1 : 1.75));
+    halo.addColorStop(0, rgb(realm.glow, isHovered ? 0.42 : 0.28));
+    halo.addColorStop(0.55, rgb(realm.glow, 0.09));
+    halo.addColorStop(1, rgb(realm.glow, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 2.1, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Rotating astrolabe rings
+    ctx.strokeStyle = rgb(realm.glow, isHovered ? 0.72 : 0.42);
+    ctx.lineWidth = 1.3;
+    ctx.save();
+    ctx.rotate(state.time * 0.22);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.28 * pulse, r * 0.92 * pulse, 0.3, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.save();
+    ctx.rotate(-state.time * 0.16);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * 1.08 * pulse, r * 1.32 * pulse, -0.4, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // The Portal Archway itself
+    const archW = r * 0.62;
+    const archH = r * 1.05;
+    const innerGrad = ctx.createLinearGradient(0, -archH, 0, archH * 0.6);
+    innerGrad.addColorStop(0, 'rgba(255, 252, 240, 0.88)');
+    innerGrad.addColorStop(0.55, rgb(realm.glow, 0.45));
+    innerGrad.addColorStop(1, rgb(realm.skyMid, 0.25));
+
+    ctx.fillStyle = innerGrad;
+    ctx.beginPath();
+    ctx.moveTo(-archW, archH * 0.55);
+    ctx.lineTo(-archW, -archH * 0.2);
+    ctx.arc(0, -archH * 0.2, archW, Math.PI, 0, false);
+    ctx.lineTo(archW, archH * 0.55);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crisp illuminated arch frame
+    ctx.strokeStyle = 'rgba(255, 250, 235, 0.82)';
+    ctx.lineWidth = isHovered ? 2.6 : 1.8;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawArtifacts(realm) {
+    realm.artifacts.forEach((art) => {
+      const pos = getArtifactScreenPos(art);
+      const lit = state.awakened.has(art.id);
+      const glowR = pos.r * (lit ? 2.1 : 1.55) * (1 + Math.sin(state.time * 2.2 + art.x * 10) * 0.08);
+
+      ctx.save();
+      ctx.translate(pos.x, pos.y);
+
+      // Soft aura
+      const g = ctx.createRadialGradient(0, 0, 2, 0, 0, glowR);
+      g.addColorStop(0, lit ? 'rgba(255, 248, 220, 0.92)' : rgb(realm.glow, 0.65));
+      g.addColorStop(0.45, rgb(realm.glow, lit ? 0.34 : 0.16));
+      g.addColorStop(1, rgb(realm.glow, 0));
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(0, 0, glowR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Orbiting diamond ring
+      ctx.strokeStyle = lit ? 'rgba(255, 244, 210, 0.85)' : 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = 1.2;
+      ctx.save();
+      ctx.rotate(state.time * (lit ? 0.9 : 0.45) + art.x * 5);
+      const d = pos.r * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(0, -d);
+      ctx.lineTo(d, 0);
+      ctx.lineTo(0, d);
+      ctx.lineTo(-d, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+
+      // Core star
+      ctx.fillStyle = '#fffdf5';
+      ctx.beginPath();
+      ctx.arc(0, 0, lit ? 4.5 : 3.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    });
+  }
+
+  function updateAndDrawParticles(realm, dt) {
+    const w = state.width;
+    const h = state.height;
+    const gForce = state.gravityVal * 0.00018;
+    const px = state.pointerX;
+    const py = state.pointerY;
+
+    for (let i = state.particles.length - 1; i >= 0; i--) {
+      const p = state.particles[i];
+
+      // Gravity influence (inverted in Library by default unless shifted)
+      const realmDir = realm.id === 'inverted-library' ? -1 : 1;
+      p.vy += gForce * realmDir * dt * 60 * 0.015;
+
+      // Lucid Vortex pull when holding pointer
+      if (state.pointerDown && state.holdTime > 0.15) {
+        const dx = px - p.x;
+        const dy = py - p.y;
+        const dist = Math.hypot(dx, dy) + 0.02;
+        if (dist < 0.38) {
+          const pull = 0.0009 / dist;
+          p.vx += (dx * pull - dy * pull * 0.6) * dt * 20;
+          p.vy += (dy * pull + dx * pull * 0.6) * dt * 20;
+        }
+      }
+
+      // Gentle damping
+      p.vx *= 0.985;
+      p.vy *= 0.985;
+
+      p.x += (p.vx + Math.sin(state.time * 0.6 + p.phase) * 0.00018) * state.timeScale * dt * 60;
+      p.y += (p.vy - 0.00015 * realmDir * state.gravityVal) * state.timeScale * dt * 60;
+      p.rot += p.rotSpeed * state.timeScale * dt * 60;
+
+      // Wrap around
+      if (p.ephemeral) {
+        p.life -= dt * 0.65;
+        if (p.life <= 0) {
+          state.particles.splice(i, 1);
+          continue;
+        }
+      } else {
+        if (p.x < -0.05) p.x = 1.05;
+        if (p.x > 1.05) p.x = -0.05;
+        if (p.y < -0.05) p.y = 1.05;
+        if (p.y > 1.05) p.y = -0.05;
+      }
+
+      const sx = p.x * w;
+      const sy = p.y * h;
+      const alpha = (p.ephemeral ? p.life : (0.35 + Math.sin(state.time * 1.8 + p.phase) * 0.3)) * 0.9;
+
+      ctx.save();
+      ctx.translate(sx, sy);
+      if (realm.id === 'inverted-library' && !p.ephemeral && p.size > 2.4) {
+        // Floating glowing book pages
+        ctx.rotate(p.rot);
+        ctx.fillStyle = rgb(realm.particleColor, alpha * 0.75);
+        ctx.fillRect(-p.size * 1.6, -p.size * 0.9, p.size * 3.2, p.size * 1.8);
+      } else {
+        ctx.fillStyle = rgb(realm.particleColor, alpha);
+        ctx.beginPath();
+        ctx.arc(0, 0, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
+  function updateAndDrawRipples(dt) {
+    for (let i = state.ripples.length - 1; i >= 0; i--) {
+      const rp = state.ripples[i];
+      rp.r += dt * 165;
+      rp.alpha = Math.max(0, 1 - rp.r / rp.maxR) * 0.72;
+      if (rp.r >= rp.maxR) {
+        state.ripples.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.strokeStyle = rgb(rp.color, rp.alpha);
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Lucid Vortex indicator while holding
+    if (state.pointerDown && state.holdTime > 0.15) {
+      const vx = state.pointerX * state.width;
+      const vy = state.pointerY * state.height;
+      const vr = Math.min(90, state.holdTime * 55);
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255, 242, 210, 0.45)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.arc(vx, vy, vr, state.realTime * 3, state.realTime * 3 + Math.PI * 1.4);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  /* ============================================================================
+     9. MAIN ANIMATION LOOP
+     ============================================================================ */
+  let lastTs = performance.now();
+
+  function frame(ts) {
+    const dt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+
+    // Smoothly interpolate physics states
+    const targetGrav = state.gravityMode === 0 ? 1 : state.gravityMode === 1 ? -1 : 0;
+    const targetTime = state.timeMode === 0 ? 1 : state.timeMode === 1 ? 0.28 : -0.65;
+    state.gravityVal = lerp(state.gravityVal, targetGrav, 0.06);
+    state.timeScale = lerp(state.timeScale, targetTime, 0.06);
+
+    state.realTime += dt;
+    state.time += dt * state.timeScale;
+
+    if (state.pointerDown) {
+      state.holdTime += dt;
+    }
+
+    // Keyboard camera glide
+    const moveSpeed = 0.75 * dt;
+    if (state.keys.has('KeyA') || state.keys.has('ArrowLeft')) state.targetCamX = clamp(state.targetCamX - moveSpeed, -0.7, 0.7);
+    if (state.keys.has('KeyD') || state.keys.has('ArrowRight')) state.targetCamX = clamp(state.targetCamX + moveSpeed, -0.7, 0.7);
+    if (state.keys.has('KeyW') || state.keys.has('ArrowUp')) state.targetDepth = clamp(state.targetDepth + moveSpeed, -0.45, 0.65);
+    if (state.keys.has('KeyS') || state.keys.has('ArrowDown')) state.targetDepth = clamp(state.targetDepth - moveSpeed, -0.45, 0.65);
+
+    state.camX = lerp(state.camX, state.targetCamX, 0.08);
+    state.camY = lerp(state.camY, state.targetCamY, 0.08);
+    state.camDepth = lerp(state.camDepth, state.targetDepth, 0.08);
+
+    const realm = REALMS[state.realmIndex];
+    const horizonY = drawSkyAndHorizon(realm);
+
+    if (realm.id === 'mirror-tide') drawMirrorTideDetails(horizonY);
+    else if (realm.id === 'inverted-library') drawInvertedLibraryDetails(horizonY);
+    else if (realm.id === 'glass-forest') drawGlassForestDetails(horizonY);
+    else if (realm.id === 'astral-cocoon') drawAstralCocoonDetails();
+
+    drawDreamGate(realm);
+    drawArtifacts(realm);
+    updateAndDrawParticles(realm, dt);
+    updateAndDrawRipples(dt);
+
+    requestAnimationFrame(frame);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

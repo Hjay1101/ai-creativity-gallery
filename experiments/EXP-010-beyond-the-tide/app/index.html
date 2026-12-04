@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071419">
+  <meta name="description" content="潮汐之外：一座可以进入、探索与唤醒的程序生成梦境。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23071419'/%3E%3Ccircle cx='32' cy='32' r='19' fill='none' stroke='%23a8dbc6' stroke-width='2'/%3E%3Ccircle cx='39' cy='23' r='5' fill='%23e6b98e'/%3E%3C/svg%3E">
+  <title>潮汐之外 · Beyond Dreams</title>
+  <link rel="stylesheet" href="./src/style.css">
+</head>
+<body>
+  <main id="experience" aria-label="潮汐之外，可探索的三维梦境">
+    <div id="scene" aria-hidden="true"></div>
+    <div id="poster" aria-hidden="true">
+      <div class="poster-moon"></div>
+      <div class="poster-island"></div>
+      <div class="poster-sea"></div>
+    </div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="vignette" aria-hidden="true"></div>
+  </main>
+
+  <section id="intro" class="intro veil" aria-labelledby="dream-title">
+    <header class="intro-header">
+      <span class="sigil" aria-hidden="true"><i></i><i></i></span>
+      <span>一场关于「醒来」的逆向旅行</span>
+    </header>
+    <div class="intro-copy">
+      <p class="overline">AN EXPLORABLE DREAM · 001</p>
+      <h1 id="dream-title"><span>潮汐之外</span><small>BEYOND<br> DREAMS</small></h1>
+      <p class="prologue">梦不是逃离现实，<br>而是现实尚未学会的形状。</p>
+      <button id="enter" class="enter-button" type="button" disabled>
+        <span class="button-orbit" aria-hidden="true"></span>
+        <span id="enter-label">梦境正在形成</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+      </button>
+      <p class="entry-note"><span class="sound-mark" aria-hidden="true"></span>建议佩戴耳机 · 约 5–8 分钟 · 无需联网</p>
+    </div>
+    <footer class="intro-footer">
+      <span>梦境会记住你的三次触碰</span>
+      <span class="desktop-note">WASD 行走 · 鼠标环视 · E 触碰 · 空格 梦息</span>
+      <span class="mobile-note">左侧行走 · 右侧环视 · 轻触按钮回应梦境</span>
+    </footer>
+  </section>
+
+  <div id="hud" class="hud is-hidden" aria-live="polite">
+    <div class="hud-top">
+      <div class="dream-status">
+        <span class="mini-sigil" aria-hidden="true"></span>
+        <div>
+          <p id="chapter">序 · 沉睡的海</p>
+          <p id="objective">寻找一枚仍在呼吸的梦种</p>
+        </div>
+        <div id="progress" class="progress" aria-label="梦境唤醒进度">
+          <i></i><i></i><i></i>
+        </div>
+      </div>
+      <nav class="hud-actions" aria-label="梦境选项">
+        <button id="sound" class="icon-button" type="button" aria-label="关闭声音" title="声音 M">
+          <svg class="sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 3V7l-4 3H5zM16 9c1.4 1.7 1.4 4.3 0 6M18.5 6.5c3 3 3 8 0 11"/></svg>
+          <svg class="sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10v4h3l4 3V7l-4 3H5zM16 10l5 5M21 10l-5 5"/></svg>
+        </button>
+        <button id="help-button" class="icon-button" type="button" aria-label="查看探索指南" title="指南 H">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M9.8 9a2.3 2.3 0 0 1 4.4 1c0 2-2.2 2-2.2 4M12 17.2v.1"/></svg>
+        </button>
+      </nav>
+    </div>
+    <div id="crosshair" class="crosshair" aria-hidden="true"><i></i></div>
+    <div id="whisper" class="whisper" role="status">
+      <p id="whisper-title"></p>
+      <p id="whisper-text"></p>
+    </div>
+    <div id="interaction" class="interaction is-hidden">
+      <span class="key desktop-only">E</span>
+      <span id="interaction-text">触碰</span>
+    </div>
+    <div class="hud-bottom">
+      <div class="coordinates"><span id="place">醒梦岸</span><i></i><span id="distance"></span></div>
+      <div class="pulse-hint desktop-only"><span class="key">SPACE</span><span>释放梦息，让隐藏之物回应</span></div>
+    </div>
+  </div>
+
+  <div id="mobile-controls" class="mobile-controls is-hidden" aria-label="触屏探索控制">
+    <div id="joystick" class="joystick" role="application" aria-label="拖动摇杆行走"><div id="stick"></div></div>
+    <div class="touch-actions">
+      <button id="pulse-touch" type="button" aria-label="释放梦息"><span class="touch-ring" aria-hidden="true"></span>梦息</button>
+      <button id="interact-touch" type="button" aria-label="触碰附近梦境"><span class="touch-dot" aria-hidden="true"></span>触碰</button>
+    </div>
+  </div>
+
+  <section id="guide" class="guide veil is-hidden" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+    <div class="guide-panel">
+      <p class="overline">FIELD NOTES · 梦游指南</p>
+      <h2 id="guide-title">不要寻找答案。<br>寻找正在回应你的东西。</h2>
+      <div class="guide-grid">
+        <div><span>行走</span><strong>W A S D / 左侧摇杆</strong></div>
+        <div><span>环视</span><strong>鼠标 / 右侧滑动</strong></div>
+        <div><span>触碰</span><strong>E / 触碰按钮</strong></div>
+        <div><span>梦息</span><strong>空格 / 梦息按钮</strong></div>
+      </div>
+      <p class="guide-copy">靠近发光的梦境器官并触碰它。桥、光、重力与天空会记住你的选择。迷路时释放梦息，微光会指向下一处回应。</p>
+      <div class="guide-actions">
+        <button id="resume" class="primary-button" type="button">继续梦游</button>
+        <button id="restart" class="text-button" type="button">从岸边重新开始</button>
+      </div>
+      <p class="credits">形体、动画与声音均为程序生成 · Three.js / MIT</p>
+    </div>
+  </section>
+
+  <section id="ending" class="ending veil is-hidden" role="dialog" aria-modal="true" aria-labelledby="ending-title">
+    <div class="ending-copy">
+      <p class="overline">THE OTHER SIDE · 梦的背面</p>
+      <h2 id="ending-title">你带走的，<br>不是答案。</h2>
+      <p>而是一颗在现实里，<br>仍然会轻轻发亮的东西。</p>
+      <div class="ending-actions">
+        <button id="stay" class="primary-button" type="button">留在梦里，踏上水面</button>
+        <button id="again" class="text-button" type="button">再做一次梦</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status"></div>
+  <div id="fatal" class="fatal is-hidden" role="alert">
+    <h2>这道门暂时没有打开</h2>
+    <p>当前浏览器无法建立 WebGL 场景。请使用较新的 Chrome、Edge、Safari 或 Firefox，并开启硬件加速。</p>
+  </div>
+  <script type="module" src="./src/scene.js"></script>
+</body>
+</html>

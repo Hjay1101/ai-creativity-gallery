@@ -63,4 +63,31 @@ Aim for the visual quality of architectural visualization, a miniature art exhib
 Prefer a single HTML file that runs directly in a browser. Mature 3D libraries are allowed. Choose the visual style, city layout, interactions, and technical approach independently.
 
 Run, check, and fix the work before delivering a playable result.`,
+  "beyond-dreams": `Original Creative Challenge: Beyond Dreams
+
+Design and build a dream world that visitors can enter, explore, and interact with. It may go beyond real-world physics, spatial structure, and the boundaries of imagination. Let visitors explore a place they could never reach in reality.
+
+Create an immersive digital artwork with its own artistic voice and genuine interaction, beyond a conventional web page or an animation someone can only watch.
+
+## Core requirements
+
+- Create a dream world with a distinctive imagination and artistic impact.
+- Give visitors room to explore actively and discover surprises through interaction.
+- Let visitors’ actions have real, meaningful effects in the dream.
+- Make the experience feel complete and invite curiosity, wonder, and further exploration.
+- Aim for a high level of finish in visual design, spatial expression, interaction feedback, and details.
+
+## Creative freedom
+
+No visual references are provided. The world, art direction, spaces, narrative, interactions, and technology are yours to decide. Think independently about what dreams mean and how a digital work might express that understanding. Avoid familiar templates and features added merely to showcase technology.
+
+## Delivery
+
+- Prefer a single self-contained HTML file.
+- Consider both desktop and mobile visitors.
+- Avoid paid APIs, complex backends, and login systems.
+- Complete the concept, design, development, real-browser testing, and necessary refinements independently.
+- Deliver the complete work, a short running guide, the central creative idea, and known limitations.
+
+Use your imagination, creativity, visual judgment, and engineering skill. Prioritize quality over complexity and the experience over the feature count. Create a dream world that surprises visitors and rewards exploration.`,
 };
