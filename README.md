@@ -26,6 +26,13 @@ First collection V0.1 · November 29, 2026. Gallery V1.0 is live; play online or
 | EXP-004 | [城市生命体 / Living City](experiments/EXP-004-living-city/README.md) | Kimi K3.1 Pro · Kimi Code | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-004&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-004&lang=en) |
 | EXP-005 | [机械之心 / Mechanical Heart](experiments/EXP-005-mechanical-heart/README.md) | Gemini 4 Carbon · 工具待核验 / Tool unverified | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-005&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-005&lang=en) |
 | EXP-006 | [一方小屋 / My Little Sanctuary](experiments/EXP-006-little-sanctuary/README.md) | Claude Opus 5.5 · Google Antigravity | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-006&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-006&lang=en) |
+| EXP-007 | [白昼暗房 / Daylight Darkroom](experiments/EXP-007-daylight-darkroom/README.md) | GPT-6.2 Astra · Codex | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-007&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-007&lang=en) |
+| EXP-008 | [鲸落以前 / Before the Whale Falls](experiments/EXP-008-before-whale-fall/README.md) | GPT-6.2 Astra · Codex | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-008&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-008&lang=en) |
+| EXP-009 | [梦境之门 / Beyond Dreams](experiments/EXP-009-mirror-tide/README.md) | GLM-5.4 · ZCode | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-009&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-009&lang=en) |
+| EXP-010 | [潮汐之外 / Beyond the Tide](experiments/EXP-010-beyond-the-tide/README.md) | Kimi K3.1 Pro · Kimi Code | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-010&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-010&lang=en) |
+
+[梦境之门：共用题目与四件作品 / Beyond Dreams: shared brief and four works](experiments/CHALLENGE-beyond-dreams/README.md)
+
 
 部分作品需要 WebGL2；原作保留原界面语言。 / Some works require WebGL2; the original interface languages are preserved.
 

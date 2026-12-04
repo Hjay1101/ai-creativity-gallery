@@ -10,6 +10,13 @@
 | EXP-004 | [城市生命体 / Living City](EXP-004-living-city/README.md) | Kimi K3.1 Pro · Kimi Code | 自主运转的三维微缩城市 / A miniature city with an active simulation | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-004&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-004&lang=en) |
 | EXP-005 | [机械之心 / Mechanical Heart](EXP-005-mechanical-heart/README.md) | Gemini 4 Carbon · 工具待核验 / Tool unverified | 可上弦和拆解的三维机械表 / A 3D mechanical watch you can wind and disassemble | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-005&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-005&lang=en) |
 | EXP-006 | [一方小屋 / My Little Sanctuary](EXP-006-little-sanctuary/README.md) | Claude Opus 5.5 · Google Antigravity | 随本地时间变化的窗边小屋 / An interactive room that follows local time | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-006&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-006&lang=en) |
+| EXP-007 | [白昼暗房 / Daylight Darkroom](EXP-007-daylight-darkroom/README.md) | GPT-6.2 Astra · Codex | 用琥珀与月青两色，在梦境底片上涂抹曝光。 / Paint a dream negative with amber and cyan light. | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-007&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-007&lang=en) |
+| EXP-008 | [鲸落以前 / Before the Whale Falls](EXP-008-before-whale-fall/README.md) | GPT-6.2 Astra · Codex | 登上鲸背海图，唤醒风、水和月亮。 / Explore a chart on a whale’s back to awaken wind, water, and the moon. | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-008&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-008&lang=en) |
+| EXP-009 | [梦境之门 / Beyond Dreams](EXP-009-mirror-tide/README.md) | GLM-5.4 · ZCode | 穿过四个梦域，改变重力与时间。 / Cross four dream realms and alter gravity and time. | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-009&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-009&lang=en) |
+| EXP-010 | [潮汐之外 / Beyond the Tide](EXP-010-beyond-the-tide/README.md) | Kimi K3.1 Pro · Kimi Code | 从岸边进入三维梦境，以脉冲与景物互动。 / Leave the shore and interact with a 3D dreamscape using pulses. | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-010&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-010&lang=en) |
+
+[梦境之门：共用题目与四件作品 / Beyond Dreams: shared brief and four works](CHALLENGE-beyond-dreams/README.md)
+
 
 每个目录提供原始 HTML、下载 ZIP、真实预览图、中英说明、已知题目文本或缺失说明、评测、校验清单与许可。各作品可在线体验，也可在本地复现。
 
