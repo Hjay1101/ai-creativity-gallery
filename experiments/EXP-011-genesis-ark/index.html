@@ -1,0 +1,3523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>生命方舟 · Genesis</title>
+<meta name="description" content="一滴会自己生长的海水：一个自主运行、会演化的微型生态世界。">
+<meta name="theme-color" content="#04060c">
+<style>
+/* 生命方舟 · Genesis — 界面样式
+ * 视觉语言：深空里的仪器面板。极细的发丝线、半透的玻璃、薄荷绿与琥珀两色点缀；
+ * 所有面板都退在水滴之后，让世界本身占据视线中心。
+ */
+:root {
+  --bg: #04060c;
+  --ink: #e2ebf3;
+  --ink-2: #97a8b8;
+  --ink-3: #5d6d7e;
+  --mint: #7fe8d0;
+  --amber: #ffc878;
+  --rose: #ff9a9a;
+  --violet: #c3a6ff;
+  --cyan: #8fd3ff;
+  --line: rgba(190, 225, 255, 0.10);
+  --glass: linear-gradient(180deg, rgba(10, 18, 30, 0.74), rgba(5, 10, 19, 0.68));
+  --font: "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --panelW: 328px;
+  --leftW: 236px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 12.5px; line-height: 1.5; overflow: hidden; -webkit-font-smoothing: antialiased; }
+button { font-family: inherit; }
+
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; outline: none; }
+#view.tool-feed { cursor: cell; }
+#view.dragging { cursor: grabbing; }
+
+#hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 10px 34px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+  backdrop-filter: blur(16px) saturate(1.25);
+}
+.hide { display: none !important; }
+
+/* ---------- 左栏：品牌 / 昼夜盘 / 种群 / 时间 / 工具 ---------- */
+#left { position: absolute; left: 20px; top: 20px; bottom: 20px; width: var(--leftW); display: flex; flex-direction: column; gap: 12px; }
+.brand h1 { margin: 0; font-size: 21px; font-weight: 300; letter-spacing: 0.2em; color: #eef6fb; text-shadow: 0 0 24px rgba(127, 232, 208, 0.25); }
+.brand .en { display: block; margin-top: 5px; font-size: 9.5px; font-weight: 600; letter-spacing: 0.56em; color: var(--mint); opacity: 0.9; }
+.brand .tag { margin: 9px 0 0; font-size: 12px; color: var(--ink-2); letter-spacing: 0.08em; }
+.brand .tag em { font-style: normal; color: var(--ink); }
+
+.clock { display: flex; align-items: center; gap: 11px; padding: 9px 12px 9px 9px; width: max-content; }
+.clock .dial { display: block; }
+.dial-track { fill: none; stroke: rgba(255, 255, 255, 0.08); stroke-width: 2.5; }
+.dial-day { fill: none; stroke: rgba(255, 200, 120, 0.42); stroke-width: 2.5; stroke-linecap: round; }
+.dial-sun { fill: var(--amber); filter: drop-shadow(0 0 4px rgba(255, 200, 120, 0.9)); }
+.clock b { display: block; font-size: 13.5px; font-weight: 600; letter-spacing: 0.06em; }
+.clock span { display: block; font-size: 11px; color: var(--ink-2); font-variant-numeric: tabular-nums; letter-spacing: 0.1em; margin-top: 1px; }
+#left .gap { flex: 1; }
+
+.bio { padding: 9px 12px 11px; pointer-events: auto; }
+.bio .row { display: grid; grid-template-columns: 9px 60px 42px 1fr; align-items: center; gap: 9px; height: 27px; }
+.bio .sw { width: 7px; height: 7px; border-radius: 50%; background: var(--c); box-shadow: 0 0 9px var(--c); }
+.bio .lbl { font-size: 12px; color: var(--ink-2); letter-spacing: 0.1em; }
+.bio .val { font-size: 14px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.bio .spark { width: 88px; height: 20px; justify-self: end; display: block; }
+.budget { margin-top: 9px; padding-top: 9px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.budget .cap { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); letter-spacing: 0.12em; margin-bottom: 6px; }
+.bbar { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255, 255, 255, 0.04); }
+.bbar i { display: block; height: 100%; min-width: 0; transition: width 0.7s cubic-bezier(.3,.7,.3,1); }
+.bleg { display: flex; flex-wrap: wrap; gap: 3px 11px; margin-top: 7px; font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.bleg span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 2px; background: var(--c); margin-right: 5px; vertical-align: 1px; }
+.bleg span:hover { color: var(--ink); }
+
+.ctl { display: flex; gap: 8px; align-items: stretch; pointer-events: auto; }
+.ctl .box { display: flex; align-items: center; padding: 4px; gap: 2px; }
+.ctl button { appearance: none; border: 0; background: transparent; color: var(--ink-2); height: 30px; min-width: 34px; padding: 0 10px; border-radius: 8px; cursor: pointer; font-size: 12.5px; letter-spacing: 0.04em; transition: background .15s, color .15s; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+.ctl button:hover { color: var(--ink); background: rgba(255, 255, 255, 0.07); }
+.ctl button.on { color: var(--mint); background: rgba(127, 232, 208, 0.13); }
+.ctl button svg { width: 15px; height: 15px; }
+.timectl .eff { font-size: 10.5px; color: var(--ink-3); padding: 0 9px 0 6px; min-width: 58px; text-align: left; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timectl .eff.slow { color: var(--amber); }
+.timectl button.ic { min-width: 36px; padding: 0; }
+
+/* ---------- 右侧面板 ---------- */
+.panel { position: absolute; right: 16px; top: 16px; bottom: 16px; width: var(--panelW); display: flex; flex-direction: column; pointer-events: auto; border-radius: 14px; overflow: hidden; transition: transform .4s cubic-bezier(.3,.8,.3,1), opacity .3s; }
+.tabs { display: flex; padding: 6px 6px 0; gap: 2px; border-bottom: 1px solid var(--line); flex: none; }
+.tabs button { appearance: none; border: 0; background: transparent; color: var(--ink-3); flex: 1; height: 36px; border-radius: 8px 8px 0 0; cursor: pointer; font-size: 12.5px; letter-spacing: 0.14em; position: relative; transition: color .2s; }
+.tabs button:hover { color: var(--ink-2); }
+.tabs button.on { color: var(--ink); }
+.tabs button.on::after { content: ''; position: absolute; left: 28%; right: 28%; bottom: -1px; height: 1.5px; background: var(--mint); border-radius: 1px; box-shadow: 0 0 8px var(--mint); }
+.tabbody { flex: 1; min-height: 0; position: relative; }
+.tab { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 15px 18px; display: none; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.14) transparent; }
+.tab.on { display: block; }
+.tab::-webkit-scrollbar, .sheet::-webkit-scrollbar { width: 6px; }
+.tab::-webkit-scrollbar-thumb, .sheet::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.14); border-radius: 3px; }
+
+.sec { font-size: 10.5px; letter-spacing: 0.2em; color: var(--ink-3); margin: 16px 0 8px; display: flex; align-items: center; gap: 8px; }
+.sec::after { content: ''; flex: 1; height: 1px; background: rgba(255, 255, 255, 0.06); }
+.sec:first-child { margin-top: 0; }
+.hint { font-size: 12px; color: var(--ink-2); line-height: 1.8; margin: 4px 0 2px; }
+.hint kbd { display: inline-block; font-family: inherit; font-size: 10.5px; padding: 0 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.16); color: var(--ink); line-height: 16px; margin: 0 1px; }
+
+.card h2 { margin: 0 0 3px; font-size: 15.5px; font-weight: 600; letter-spacing: 0.05em; display: flex; align-items: center; gap: 9px; cursor: pointer; }
+.card h2 .dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.card h2 .focusTip { margin-left: auto; font-size: 10.5px; font-weight: 400; color: var(--ink-3); letter-spacing: 0.04em; }
+.sub { font-size: 11.5px; color: var(--ink-2); line-height: 1.7; }
+.sub b { color: var(--ink); font-weight: 500; }
+.state { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; margin: 10px 0 2px; color: var(--mint); }
+.state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; animation: pulse 1.8s ease-in-out infinite; }
+.state.rose { color: var(--rose); } .state.amber { color: var(--amber); } .state.violet { color: var(--violet); } .state.dim { color: var(--ink-2); }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.dead { margin-top: 10px; padding: 9px 11px; border-radius: 8px; background: rgba(255, 154, 154, 0.08); border: 1px solid rgba(255, 154, 154, 0.18); font-size: 12px; line-height: 1.65; color: #f3c9c9; }
+
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 12px; margin: 9px 0 0; }
+.kv span { color: var(--ink-3); letter-spacing: 0.06em; }
+.kv b { font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); }
+.kv b i { font-style: normal; color: var(--ink-3); }
+.meter { display: grid; grid-template-columns: auto 1fr 44px; gap: 10px; align-items: center; font-size: 11.5px; margin-top: 7px; }
+.meter span { color: var(--ink-3); letter-spacing: 0.06em; }
+.meter b { font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; font-size: 11.5px; }
+.bar { position: relative; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.075); }
+.bar > i { position: absolute; left: 0; top: 0; height: 100%; border-radius: 2px; background: var(--c, var(--mint)); transition: width .35s ease; }
+.bar > u { position: absolute; top: -2.5px; width: 1.5px; height: 9px; margin-left: -0.75px; background: rgba(255, 255, 255, 0.7); }
+.genes { display: grid; grid-template-columns: 36px 1fr; gap: 8px 11px; align-items: center; font-size: 11.5px; color: var(--ink-2); margin-top: 4px; }
+.genes .bar { height: 5px; }
+.diet { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--ink-3); margin-top: -3px; grid-column: 2; }
+
+.sprow { display: grid; grid-template-columns: 10px 1fr auto; gap: 11px; align-items: center; padding: 8px 9px; border-radius: 9px; cursor: pointer; transition: background .15s; }
+.sprow:hover { background: rgba(255, 255, 255, 0.055); }
+.sprow.on { background: rgba(127, 232, 208, 0.11); }
+.sprow .dot { width: 9px; height: 9px; border-radius: 50%; }
+.sprow .nm { font-size: 13px; letter-spacing: 0.03em; }
+.sprow .ds { font-size: 10.5px; color: var(--ink-3); margin-top: 1px; }
+.sprow .ct { font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 600; text-align: right; }
+.sprow .ct i { display: block; font-style: normal; font-size: 10px; font-weight: 400; color: var(--ink-3); letter-spacing: 0.04em; }
+.sprow.gone { opacity: 0.4; cursor: default; }
+.sprow.gone:hover { background: transparent; }
+.link { appearance: none; border: 1px solid rgba(255,255,255,0.14); background: transparent; color: var(--ink-2); border-radius: 8px; height: 30px; padding: 0 12px; font-size: 12px; cursor: pointer; letter-spacing: 0.06em; transition: all .15s; }
+.link:hover { color: var(--ink); border-color: rgba(255,255,255,0.3); }
+
+#lineage { width: 100%; display: block; border-radius: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 11px; color: var(--ink-3); margin-top: 9px; white-space: nowrap; }
+.legend i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; vertical-align: 3px; margin-right: 5px; }
+
+.chr { list-style: none; margin: 0; padding: 0; }
+.chr li { display: grid; grid-template-columns: 66px 1fr; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(255, 255, 255, 0.045); font-size: 12px; line-height: 1.6; animation: rise .5s ease both; }
+.chr li:last-child { border-bottom: 0; }
+@keyframes rise { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.chr .when { font-size: 10.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; padding-top: 2px; letter-spacing: 0.02em; }
+.chr .k { display: inline-block; font-size: 10px; letter-spacing: 0.12em; padding: 0 5px; border-radius: 3px; margin-right: 6px; line-height: 16px; vertical-align: 1px; color: #06101a; font-weight: 600; }
+.k-genesis, .k-ark { background: var(--amber); } .k-species { background: var(--mint); } .k-evo { background: var(--violet); } .k-eco { background: var(--cyan); } .k-phys { background: #a9bccd; }
+
+.env { flex: none; padding: 11px 15px 13px; border-top: 1px solid var(--line); background: rgba(0, 0, 0, 0.16); }
+.env .row { display: grid; grid-template-columns: 40px 1fr 38px; gap: 10px; align-items: center; height: 28px; }
+.env .row span { font-size: 12px; color: var(--ink-2); letter-spacing: 0.1em; }
+.env .row output { font-size: 11px; color: var(--ink); font-variant-numeric: tabular-nums; text-align: right; }
+.env .row output.hot { color: var(--amber); }
+input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 18px; background: transparent; cursor: pointer; margin: 0; }
+input[type=range]::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border-radius: 50%; background: #e8f6f1; border: 0; box-shadow: 0 0 0 3px rgba(127, 232, 208, 0.16), 0 0 10px rgba(127, 232, 208, 0.5); transition: box-shadow .15s; }
+input[type=range]:hover::-webkit-slider-thumb { box-shadow: 0 0 0 5px rgba(127, 232, 208, 0.2), 0 0 14px rgba(127, 232, 208, 0.7); }
+input[type=range]::-moz-range-track { height: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.14); }
+input[type=range]::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: #e8f6f1; border: 0; }
+.env .btns { display: flex; gap: 8px; margin-top: 9px; }
+.env .btns .link { flex: 1; }
+.env .btns .link.warn:hover { color: var(--rose); border-color: rgba(255, 154, 154, 0.5); }
+
+/* ---------- 提示条 / 浮动提示 ---------- */
+#toast { position: absolute; bottom: 46px; transform: translate(-50%, 8px); max-width: min(520px, 46vw); padding: 8px 18px; border-radius: 20px; font-size: 12.5px; letter-spacing: 0.04em; color: #eaf6f1; background: rgba(8, 16, 26, 0.78); border: 1px solid rgba(127, 232, 208, 0.28); box-shadow: 0 0 30px rgba(127, 232, 208, 0.12); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); opacity: 0; transition: opacity .6s, transform .6s; white-space: normal; text-align: center; line-height: 1.5; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+body.barlayout #toast { bottom: auto; top: 18px; }
+#toast .k { display: inline-block; font-size: 10px; letter-spacing: 0.12em; padding: 0 5px; border-radius: 3px; margin-right: 8px; line-height: 15px; vertical-align: 1px; color: #06101a; font-weight: 600; }
+#tip { position: fixed; z-index: 8; pointer-events: none; padding: 5px 10px; border-radius: 7px; font-size: 12px; color: var(--ink); background: rgba(8, 16, 26, 0.86); border: 1px solid rgba(255, 255, 255, 0.12); white-space: nowrap; opacity: 0; transition: opacity .12s; transform: translate(14px, 14px); }
+#tip.on { opacity: 1; }
+#tip i { font-style: normal; color: var(--ink-2); margin-left: 7px; font-size: 11px; }
+
+/* ---------- 载入 / 说明 ---------- */
+#boot { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; background: var(--bg); color: var(--ink-2); font-size: 13px; letter-spacing: 0.4em; transition: opacity 1.2s ease; }
+#boot.off { opacity: 0; pointer-events: none; }
+#boot.err { color: var(--rose); letter-spacing: 0.1em; white-space: pre-wrap; text-align: center; padding: 24px; }
+.overlay { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; background: rgba(3, 6, 12, 0.74); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); pointer-events: auto; }
+.overlay.on { display: flex; }
+.sheet { width: min(720px, calc(100vw - 32px)); max-height: 86vh; overflow-y: auto; padding: 30px 34px 28px; border-radius: 16px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.14) transparent; }
+.sheet h2 { margin: 0; font-size: 19px; font-weight: 300; letter-spacing: 0.24em; }
+.sheet h2 small { display: block; margin-top: 6px; font-size: 9.5px; letter-spacing: 0.5em; color: var(--mint); font-weight: 600; }
+.sheet h3 { margin: 24px 0 8px; font-size: 12.5px; letter-spacing: 0.2em; color: var(--mint); font-weight: 600; }
+.sheet p { margin: 0 0 8px; font-size: 13px; line-height: 1.85; color: var(--ink); }
+.sheet p.small, .sheet li { font-size: 12.5px; line-height: 1.85; color: var(--ink-2); }
+.sheet ul { margin: 0 0 8px; padding-left: 18px; }
+.sheet li { margin-bottom: 3px; }
+.sheet li b { color: var(--ink); font-weight: 600; }
+.sheet .close { float: right; margin: -8px -8px 0 0; }
+.sheet .foot { margin-top: 22px; display: flex; justify-content: space-between; align-items: center; font-size: 11.5px; color: var(--ink-3); }
+#ptoggle { display: none; position: absolute; right: 12px; top: 12px; pointer-events: auto; }
+
+/* ---------- 底栏布局（中窄屏）：工具｜速度｜2×2 计数｜收支条，并排一行 ---------- */
+#bottom { display: none; }
+#ctlrow { display: flex; align-items: stretch; gap: 8px; flex: none; }
+.ctl button { white-space: nowrap; flex: none; }
+.bio .lbl .short { display: none; }
+body.barlayout #bottom { display: flex; position: absolute; bottom: 12px; height: 58px; align-items: stretch; gap: 8px; pointer-events: auto; }
+body.barlayout #left { bottom: auto; }
+body.barlayout #left .gap, body.barlayout .brand .tag { display: none; }
+body.barlayout .bio { display: grid; grid-auto-flow: column; grid-template-rows: 1fr 1fr; grid-template-columns: auto auto; gap: 0 16px; padding: 5px 14px; flex: none; }
+body.barlayout .bio .row { grid-template-columns: 9px auto 36px; gap: 7px; height: auto; }
+body.barlayout .bio .spark { display: none; }
+body.barlayout .lbl .full { display: none; } body.barlayout .lbl .short { display: inline; }
+body.barlayout .budget { flex: 1; min-width: 120px; margin: 0; padding: 0 14px; border-top: 0; display: flex; flex-direction: column; justify-content: center; }
+body.barlayout .budget .cap { margin-bottom: 5px; }
+body.barlayout .bleg { display: none; }
+
+/* ---------- 窄屏：底部三行的坞（计数｜收支｜工具+速度） ---------- */
+body.narrowlayout #left { left: 12px; top: 12px; bottom: auto; width: auto; right: 84px; gap: 8px; }
+body.narrowlayout .brand h1 { font-size: 17px; }
+body.narrowlayout #left .gap, body.narrowlayout .brand .tag { display: none; }
+body.narrowlayout .clock { padding: 6px 10px 6px 6px; }
+body.narrowlayout #bottom { display: flex; flex-direction: column; position: absolute; bottom: 10px; gap: 6px; pointer-events: auto; }
+body.narrowlayout .bio { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0 4px; padding: 6px 10px 7px; }
+body.narrowlayout .bio .row { grid-template-columns: 9px auto 34px; gap: 5px; height: 22px; }
+body.narrowlayout .bio .spark { display: none; }
+body.narrowlayout .lbl .full { display: none; } body.narrowlayout .lbl .short { display: inline; }
+body.narrowlayout .budget { margin: 0; padding: 5px 10px 6px; border-top: 0; }
+body.narrowlayout .budget .cap { margin-bottom: 4px; }
+body.narrowlayout .bleg { display: none; }
+body.narrowlayout #ctlrow { flex: 1; justify-content: space-between; gap: 6px; order: 3; }   // 工具与速度放最下面一行，拇指够得着
+body.narrowlayout .bio { order: 1; } body.narrowlayout .budget { order: 2; }
+body.narrowlayout .ctl button { padding: 0 8px; }
+body.narrowlayout .timectl .eff { display: none; }
+body.narrowlayout #toast { top: 136px; bottom: auto; max-width: 62vw; padding: 6px 14px; font-size: 12px; }
+body.narrowlayout .panel { left: 10px; right: 10px; top: auto; bottom: 10px; height: 56vh; width: auto; transform: translateY(calc(100% + 14px)); opacity: 0; }
+body.narrowlayout .panel.open { transform: none; opacity: 1; }
+body.narrowlayout #ptoggle { display: inline-flex; }
+body.narrowlayout .env { padding: 9px 15px 11px; }
+body.narrowlayout .sheet { padding: 22px 20px; }
+
+@media (max-width: 1240px) {
+  :root { --leftW: 212px; --panelW: 304px; }
+  .brand .tag { display: none; }
+}
+@media (max-width: 900px) {
+  :root { --panelW: auto; }
+}
+@media (max-width: 420px) and (max-height: 720px) {
+  body.narrowlayout #bottom { gap: 4px; }
+  body.narrowlayout .bio { padding: 4px 10px 5px; }
+}
+
+</style>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="生命方舟：一滴悬于星海的海水，其中有会演化的生命"></canvas>
+
+<div id="hud">
+  <div id="left">
+    <header class="brand">
+      <h1>生命方舟<span class="en">GENESIS</span></h1>
+      <p class="tag">一滴会自己生长的海水<br><em>没有剧本，只有规则</em></p>
+    </header>
+    <div class="clock glass" title="一昼夜 = 120 秒（×1 速度）">
+      <svg class="dial" viewBox="0 0 56 56" width="50" height="50" aria-hidden="true">
+        <circle class="dial-track" cx="28" cy="28" r="23"/>
+        <path class="dial-day" id="dialDay" d=""/>
+        <circle class="dial-sun" id="dialSun" cx="28" cy="5" r="3.2"/>
+      </svg>
+      <div><b id="dayNo">第 1 日</b><span id="dayTime">06:00</span></div>
+    </div>
+    <div class="gap"></div>
+
+    <section class="bio glass" aria-label="种群与物质">
+      <div class="row" title="浮游与附生藻类的个体数"><i class="sw" style="--c:#7fe39a"></i><span class="lbl"><span class="full">藻类</span><span class="short">藻</span></span><b class="val" id="vAlg">0</b><canvas class="spark" id="sAlg"></canvas></div>
+      <div class="row" title="以藻类、碎屑为食的动物（滤食者与杂食者）"><i class="sw" style="--c:#8fd3ff"></i><span class="lbl"><span class="full">植食·杂食</span><span class="short">食藻</span></span><b class="val" id="vHerb">0</b><canvas class="spark" id="sHerb"></canvas></div>
+      <div class="row" title="以其他动物为食的捕食者"><i class="sw" style="--c:#ff9a9a"></i><span class="lbl"><span class="full">捕食者</span><span class="short">猎手</span></span><b class="val" id="vHun">0</b><canvas class="spark" id="sHun"></canvas></div>
+      <div class="row" title="沉在海底等待时机的休眠卵"><i class="sw" style="--c:#ffc878"></i><span class="lbl"><span class="full">休眠卵</span><span class="short">休眠卵</span></span><b class="val" id="vEgg">0</b><canvas class="spark" id="sEgg"></canvas></div>
+      <div class="budget">
+        <div class="cap"><span>物质收支</span><span id="budgetTotal">守恒</span></div>
+        <div class="bbar" id="budgetBar"></div>
+        <div class="bleg" id="budgetLegend"></div>
+      </div>
+    </section>
+
+    <div class="ctl timectl glass" id="timectl">
+      <button class="ic" id="btnPause" title="暂停 / 继续（空格）" aria-label="暂停或继续"></button>
+      <button data-s="1" class="on" title="原速（1）">×</button>
+      <button data-s="4" title="四倍速（2）">×</button>
+      <button data-s="16" title="十六倍速（3）">×</button>
+      <span class="eff" id="effSpeed">实时</span>
+    </div>
+    <div class="ctl glass" id="toolctl" role="toolbar" aria-label="工具">
+      <button data-tool="stir" class="on" title="搅动：在水中拖动，掀起水流（S）。单击 = 选取 / 取水样"></button>
+      <button data-tool="feed" title="播撒养分：点击或拖动，从地核储备里放出一团养分（F）"></button>
+    </div>
+  </div>
+
+  <div id="bottom"><div id="ctlrow"></div></div>
+  <button class="link" id="ptoggle">面板</button>
+
+  <aside class="panel glass" id="panel">
+    <nav class="tabs" role="tablist">
+      <button data-tab="obs" class="on" role="tab">观察</button>
+      <button data-tab="sp" role="tab">物种</button>
+      <button data-tab="lin" role="tab">谱系</button>
+      <button data-tab="chr" role="tab">编年史</button>
+    </nav>
+    <div class="tabbody">
+      <section class="tab on" id="tab-obs" role="tabpanel"></section>
+      <section class="tab" id="tab-sp" role="tabpanel"></section>
+      <section class="tab" id="tab-lin" role="tabpanel"><canvas id="lineage"></canvas><div class="legend"><span><i style="background:#7fe39a"></i>藻类谱系</span><span><i style="background:#8fd3ff"></i>动物谱系</span></div><div class="legend"><span>线越粗 = 种群越大</span><span>竖线 = 从亲本分叉</span><span>白点 = 仍存活</span></div></section>
+      <section class="tab" id="tab-chr" role="tabpanel"><ol class="chr" id="chronicle"></ol></section>
+    </div>
+    <section class="env" aria-label="环境">
+      <div class="row" title="灯星的照度：驱动光合作用与表层加热"><span>恒星</span><input type="range" id="slSun" min="0" max="2.2" step="0.01" value="1"><output id="oSun">1.00</output></div>
+      <div class="row" title="地核的发热：驱动对流（把深处的养分带上来）与热泉"><span>地核</span><input type="range" id="slCore" min="0" max="2.2" step="0.01" value="1"><output id="oCore">1.00</output></div>
+      <div class="row" title="辐射水平：突变步长的倍率。调高会加快演化，也让更多突变是有害的"><span>辐射</span><input type="range" id="slRad" min="0.2" max="5" step="0.01" value="1"><output id="oRad">1.00</output></div>
+      <div class="btns"><button class="link" id="btnHelp">机制与边界</button><button class="link warn" id="btnReset">重新创世</button></div>
+    </section>
+  </aside>
+
+  <div id="toast"></div>
+</div>
+<div id="tip"></div>
+
+<div class="overlay" id="help" role="dialog" aria-modal="true" aria-label="说明">
+  <div class="sheet glass">
+    <button class="link close" id="btnHelpClose">关闭 Esc</button>
+    <h2>生命方舟<small>GENESIS · 机制与边界</small></h2>
+
+    <h3>这是什么</h3>
+    <p>一滴悬在星海里的海水。里面没有剧本：没有预设的动画，也没有"该在什么时候发生什么"的时间表。有的只是一套规则——流体、光、温度、养分，以及带基因组的小生命——剩下的一切都是它们自己算出来的。每次创世的结果都不一样：有的世界水清、猎手成群，有的世界藻类一次次暴发又被吃空。</p>
+
+    <h3>怎么玩</h3>
+    <ul>
+      <li><b>看</b>：灯星升起时，透光层亮起青绿；地核加热让深处的水上涌。藻类靠光和养分分裂，滤食者啃藻，捕食者吃滤食者。到了夜里，不少动物会聚到上壁附近。</li>
+      <li><b>搅动</b>：在水里拖动，掀起一股水流——把表层的藻带下去，或把海底的沉积卷起来（流速足够大时，沉积物里的养分会重新溶出）。</li>
+      <li><b>播撒养分</b>：点击或拖动，从地核储备里放出一团养分（每次 30 单位）。喂出来的水华会顺着食物网传上去。</li>
+      <li><b>点一下</b>：点生物 = 跟踪它的一生（面板的"观察"页）；点空处 = 取一份水样，读出那里的光、温度、养分与流速。</li>
+      <li><b>改变世界</b>：面板底部的滑块调恒星、地核、辐射。关掉恒星，世界会在十分钟左右窒息；调高辐射，突变步长变大，演化明显加快。</li>
+      <li><b>快与慢</b>：<kbd>空格</kbd>暂停，<kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> 切换 ×1 / ×4 / ×16。刚诞生的世界要几分钟才会出现捕食者，不妨先快进。电脑跟不上的倍速会自动降下来，实际达到的速度如实显示在速度按钮旁。</li>
+      <li><b>靠近看</b>：滚轮或双指缩放（1×–3.2×），<kbd>Shift</kbd>+拖动或右键拖动平移，双击在 1× 与 2.2× 之间切换。</li>
+    </ul>
+
+    <h3>它是怎么运行的</h3>
+    <p class="small">每个时间步（1/30 秒）依次做：逐列积分两个波段的光照（藻类自遮蔽）→ 每只动物感知、决策、进食、代谢、繁殖 → 每个藻细胞按自身基因与环境结算能量与物质收支（分裂时突变）→ 休眠卵、尸体、营养囊 → 每 3 步推进一次流体（压力投影求解不可压缩流：对称 SOR 7 次迭代；半拉格朗日平流；守恒校正）与海床菌席、沉积物 → 物种聚类与编年史。整个模拟跑在你的浏览器里，没有服务器，没有外部接口。</p>
+    <p class="small">生命只有两条"账"：<b>能量</b>（来自光）与<b>物质</b>（来自溶解养分）。分裂、长大、繁殖都要这两笔账同时够用。物质在整个方舟里守恒——"物质收支"条任何时候加起来都是同一个总数（无头测试连续跑 2 小时，偏差为 0.00%）。</p>
+    <p class="small"><b>体型怎么起作用</b>：单位生物量的光合、呼吸、摄取速率与体型无关，体型本身不给任何一方生理优势。它的意义全在关系里——太小的细胞会从大口器间漏掉，太大的超出口径；大细胞沉得快、在稀薄养分里摄取吃亏；动物只把明显小于自己的异种当猎物，所以大动物能吃下更大的猎物、也更难被吃，代价是成熟、繁殖、寿命都随体重拖长，一生的繁殖次数比小个体少三四成。</p>
+    <p class="small"><b>食性是一条取舍</b>：食性基因从 0（食藻）连续过渡到 1（捕食）。越偏食藻，滤食和消化藻类越高效、捕猎越笨拙；越偏捕食则相反，偏过 0.66 之后就再也不能靠藻类维生。没有既能像植食者那样啃藻、又擅长捕猎的两全个体。动物不捕食同种。</p>
+    <p class="small"><b>休眠卵在等信号</b>：每个后代有 20% 的概率成为休眠卵，沉到海底。食藻、杂食的卵等这一侧水柱里重新长出藻类（或脚下积起碎屑）才孵化；肉食的卵等上方重新出现猎物。信号迟迟不来，最长等 300 秒后也会醒来。</p>
+
+    <h3>哪些是我替世界做的决定（模拟边界）</h3>
+    <ul>
+      <li><b>几处为"被吃的一方"留的余地是设计出来的</b>：受光内壁的附生位（每格 3 个，附着的藻不会被啃）；贴壁 13 单位以内是容量有限的壁面掩体（每个 10×10 空间格最多完全藏住 3 只，挤多了会重新暴露），受惊的猎物会朝最近的壁逃；猎手吞下猎物后有 5–11 秒消化冷却，且偏爱体型接近自己口径的猎物，太小的会从口边溜走。对照实验里去掉附生位或去掉壁面掩体，半小时内世界都不会崩溃，但振荡明显加剧（去附生位时一个种子里藻类在 71–8682 间暴发、动物跌到 5 只；去掩体时动物均值腰斩）。</li>
+      <li><b>方舟协议是兜底</b>：创世时分批释放藻、滤食者、捕食者；之后藻类近于绝迹 20 秒、动物只剩两三只 2 分钟、捕食者缺席 4 分钟时，方舟会重新放出火种（生物量从地核储备里扣除，不凭空产生）。编年史里标"方舟"的就是这类事件。半小时到一小时内多数世界不需要它；但在 2 小时尺度上（10 颗从未参与调参的种子），随着植食者演化出更大的体型、捕食者变稀疏，每个种子都触发了 3–7 次猎手火种，而藻类与动物总体全程未绝迹。把恒星关掉时它会一次次重播芽孢，但没有光，救不回来。</li>
+      <li><b>拥挤上限</b>：藻类 12000 个、动物 900 只。触顶后分裂与繁殖暂停（质量退还给母体）——这是性能取舍，不是生态规则。</li>
+      <li><b>物种是被"聚类"出来的</b>：按功能基因的距离实时归簇并命名，阈值是人为设定的，不同于生物学上的物种概念。</li>
+      <li><b>尺度是夸张的</b>：一昼夜 120 秒，几天里就能看到明显的演化——真实世界要快上千倍以上。藻类的寿命上限 600 秒；动物的寿命随成体体重从约 250 秒到 850 秒不等，活过之后衰老死亡的概率逐渐增大。</li>
+      <li><b>流体是近似的</b>：112×112 的网格，每 0.1 秒推进一次，分辨不出小漩涡，所以个体额外叠加了一个随机游走（亚网格湍流）；半拉格朗日平流的数值损耗由守恒校正补回。</li>
+      <li><b>哪些是纯视觉的</b>：悬浮的微粒、夜里藻类的一层淡荧光、光柱的倾斜与柔化、辉光与调色，都只是表现。其余被画出来的东西——光照、养分、碎屑、菌席、沉积，以及每个个体的位置、大小和颜色——都是模拟状态本身。</li>
+      <li><b>二维、封闭、很小</b>：没有季节、没有迁徙、没有寄生与疾病。两小时的稳定不等于永远稳定，极端操作（比如关掉恒星）会让这个世界崩溃。</li>
+      <li><b>规则是设计的，数值是调出来的</b>：谁吃谁、怎样竞争、怎样突变——这些结构是设计；规则里的八十多个数值（生长与呼吸的速率、视野、消化时间、掩体容量、寿命……）是在 9 颗随机种子上反复试出来的，定稿之后才拿到从未用于调参的种子上验证，结果如实写在随附的 README 里。所以"这个世界能长久维持"是调参的成果，不是规则自动涌现的必然：数值偏一些，就会得到藻类铺满而动物死绝、或者猎物被吃空的世界。调参途中抓出过两个真实的漏洞——"捕食者"其实九成靠啃藻过活，壁面掩体成了无处可破的藏身处——都已修正，但不能保证没有第三个。</li>
+      <li><b>可复现性</b>：同一种子在同一个浏览器里会逐位重现；不同浏览器或设备之间，浮点实现的末位差异会被混沌放大，迟早分道扬镳。所以这个作品附带的验证只做统计意义上的对照。</li>
+    </ul>
+    <div class="foot"><span>纯前端 · 零依赖 · 可离线打开</span><span id="helpSeed"></span></div>
+  </div>
+</div>
+
+<div id="boot">方舟凝聚中</div>
+
+<script>
+/* 生命方舟 · Genesis — 模拟核心（纯计算，无 DOM 依赖）
+ * 本文件：可复现随机数 · 圆形网格世界 · 不可压缩流体（含温度浮力）· 光照衰减 · 营养盐/碎屑平流 · 沉积物与菌席
+ * 同一份代码既在浏览器（window.Genesis）里运行，也可在 Node 里无头运行做长时测试。
+ */
+(function (root) {
+  'use strict';
+  const G = root.Genesis = root.Genesis || {};
+
+  /* ---------- 可复现随机数（mulberry32） ---------- */
+  class Rng {
+    constructor(seed) { this.s = (seed >>> 0) || 0x9e3779b9; }
+    next() {
+      this.s = (this.s + 0x6d2b79f5) >>> 0;
+      let t = this.s;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+    range(a, b) { return a + (b - a) * this.next(); }
+    int(n) { return (this.next() * n) | 0; }
+    gauss() {
+      let u = 0; while (u === 0) u = this.next();
+      return Math.sqrt(-2 * Math.log(u)) * Math.cos(6.283185307 * this.next());
+    }
+    pick(a) { return a[(this.next() * a.length) | 0]; }
+    // 廉价高斯近似（3 个均匀分布之和），用于湍流这类对精度不敏感的场合
+    gf() { return (this.next() + this.next() + this.next()) * 1.41421356 - 2.12132034; }
+  }
+  G.Rng = Rng;
+
+  const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  const clamp01 = v => (v < 0 ? 0 : v > 1 ? 1 : v);
+  G.clamp = clamp; G.clamp01 = clamp01;
+  const smoothstep = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+  G.smoothstep = smoothstep;
+  // 温度对代谢的加速（Q10 型），T 为相对温标
+  const tempF = T => clamp(1 + 0.06 * T, 0.6, 1.5);
+  G.tempF = tempF;
+
+  /* ---------- exp(-x) 查找表 ---------- */
+  const EXP_N = 4096, EXP_X = 4;
+  const EXP = new Float32Array(EXP_N);
+  for (let i = 0; i < EXP_N; i++) EXP[i] = Math.exp((-i / EXP_N) * EXP_X);
+  const expn = x => (x <= 0 ? 1 : x >= EXP_X ? EXP[EXP_N - 1] : EXP[(x * (EXP_N / EXP_X)) | 0]);
+
+  /* ---------- 双线性采样（网格坐标 gx, gy 需已钳制在 [0, N-1.001]） ---------- */
+  function bilin(f, gx, gy, N) {
+    const x0 = gx | 0, y0 = gy | 0;
+    const fx = gx - x0, fy = gy - y0;
+    const b = y0 * N + x0;
+    const a = f[b], c = f[b + 1], d = f[b + N], e = f[b + N + 1];
+    return (a + (c - a) * fx) * (1 - fy) + (d + (e - d) * fx) * fy;
+  }
+  G.bilin = bilin;
+
+  /* ---------- 参数 ---------- */
+  G.PARAMS = {
+    tick: 1 / 30,          // 模拟步长（秒）
+    fluidEvery: 3,         // 每几个 tick 做一次流体步
+    N: 112,                // 流体网格（正方形边长），圆形区域
+    R: 100,                // 水滴半径（世界单位）
+    dayLen: 120,           // 一昼夜的模拟秒数
+
+    // —— 流体与热 ——
+    buoy: 1.3, vmax: 70, iters: 7, sor: 1.8, diffT: 0.05, diffN: 0.08,
+    sunHeat: 2.0, cool: 0.02, relax: 0.01,
+    coreHeat: 0.18, coreRad: 9, coreR: 9, ventWander: 9,
+
+    // —— 光（两个波段：暖光在水中衰减快，冷光穿透深）——
+    kW: 0.016, kC: 0.006, kAbs: 0.42,
+
+    // —— 物质 ——
+    totalNut: 9000, coreShare: 0.2, detShare: 0.10,
+    vent: 0.12, bury: 0.006, buryGlobal: 0.0002,
+    detSink: 1.2, detDecay: 0.009, sedDecay: 0.003,
+    matGrow: 0.06, matEff: 0.45, matDecay: 0.035, matCap: 3, matSpread: 0.03, matSlide: 0.04,
+    sedSlide: 0.35, resuspend: 16,
+
+    // —— 藻 ——
+    maxAlgae: 12000, algR0: 0.55, algR1: 1.6,
+    pmax: 0.06, ek: 0.12, resp: 0.0025, leak: 0.003, swimK: 0.0012,
+    wallSlots: 3, attachP: 1.2, detachP: 0.003,
+    algLife: 600, mutA: 0.30,
+    // —— 体型经济学 ——
+    // sym=1：单位生物量对称——集光、呼吸按参照细胞计，摄取按质量线性；体型本身不给任何一方的生理优势，
+    //        只通过生态关系起作用（口径限制、沉降、营养亲和力）。对照实验里保留 sym=0（光合按细胞计、摄取 ∝ 质量^0.6）：
+    //        那一版里小细胞在生理上处处占优：四个种子里有两个最终缩到体型下界
+    sym: 1, refM: 0.7,
+    turbTau: 1.5, turbSig: 1.0,   // 亚网格湍流：网格分辨不出的漩涡，以随机游动体现
+
+    // —— 动物 ——
+    maxAnimals: 900, aMin: 0.9, aMax: 4.6, m0: 2.5, mExp: 2.2,
+    vMin: 6, vMax: 36, kr: 0.009, ks: 0.0004,
+    senseEvery: 0.1, handleAlg: 2.0, refugeR: 13,   // 贴壁这么多单位以内是壁面掩体（容量有限，见 sense）
+    assimAlg: 0.55, assimDet: 0.35, assimMat: 0.45, assimMeat: 0.80,
+    matAge0: 65, matAge1: 50, repCd0: 22, mutZ: 0.45, conjCd: 8, eggP: 0.20, eggMin: 50, eggMax: 300,
+    // 世代时间与寿命都随成体体重按幂律变长：成熟 0.25、繁殖间隔 0.38、寿命 0.28。
+    // 三者近似抵消——体型在"一生的繁殖次数"上接近中性，它的影响交给生态关系（口径、被水流裹挟、找藻的半径）去决定
+    matExp: 0.25, repExp: 0.38, life0: 480, lifeExp: 0.28,
+
+    ark: 1,                                      // 0 = 关闭灭绝后的火种兜底（只用于对照实验）
+
+    // —— 物种界定 ——
+    spTau: 0.22, spEstablish: 5,
+  };
+
+  /* ==========================================================
+   * World：圆形水滴世界
+   * 坐标：圆心在原点，y 向上。网格 idx = j*N + i。
+   * ========================================================== */
+  class World {
+    constructor(P, rng) {
+      const N = P.N, R = P.R, h = (2 * R) / N, NN = N * N;
+      this.P = P; this.N = N; this.R = R; this.h = h; this.rng = rng;
+      const mk = () => new Float32Array(NN);
+      this.mask = new Uint8Array(NN); this.flags = new Uint8Array(NN);
+      this.cx = mk(); this.cy = mk(); this.edge = mk();
+      this.u = mk(); this.v = mk(); this.u0 = mk(); this.v0 = mk();
+      this.T = mk(); this.T0 = mk(); this.p = mk(); this.div = mk();
+      this.nut = mk(); this.nut0 = mk(); this.det = mk(); this.det0 = mk(); this.nut3 = mk();
+      this.mat = mk(); this.sed = mk();
+      this.irrW = mk(); this.irrC = mk(); this.heat = mk();
+      this.absW = mk(); this.absC = mk();
+      this.impU = mk(); this.impV = mk();
+      this.tmp = mk(); this.tmp2 = mk();
+
+      const inside = [], floor = [];
+      for (let j = 0; j < N; j++) {
+        const y = -R + (j + 0.5) * h;
+        for (let i = 0; i < N; i++) {
+          const x = -R + (i + 0.5) * h, c = j * N + i;
+          this.cx[c] = x; this.cy[c] = y;
+          const d = Math.sqrt(x * x + y * y);
+          if (d < R - 0.5 * h) { this.mask[c] = 1; this.edge[c] = R - d; inside.push(c); }
+        }
+      }
+      // flags: 1 左邻在圆外, 2 右邻在圆外, 4 下邻在圆外(=海床), 8 上邻在圆外
+      const floorCol = new Int32Array(N).fill(-1);
+      for (let k = 0; k < inside.length; k++) {
+        const c = inside[k], i = c % N, j = (c / N) | 0;
+        let f = 0;
+        if (i === 0 || !this.mask[c - 1]) f |= 1;
+        if (i === N - 1 || !this.mask[c + 1]) f |= 2;
+        if (j === 0 || !this.mask[c - N]) f |= 4;
+        if (j === N - 1 || !this.mask[c + N]) f |= 8;
+        this.flags[c] = f;
+        if (f & 4) { floor.push(c); floorCol[i] = c; }
+      }
+      this.inside = Int32Array.from(inside);
+      this.floor = Int32Array.from(floor);
+      this.nIn = inside.length;
+      this.ci = new Int16Array(this.nIn); this.cj = new Int16Array(this.nIn);
+      for (let k = 0; k < this.nIn; k++) { const c = inside[k]; this.ci[k] = c % N; this.cj[k] = (c / N) | 0; }
+      // 菌席带：下半部靠近壁面的一层，菌席可以在其中生长、蔓延、被啃食
+      const band = [];
+      for (let k = 0; k < inside.length; k++) { const c = inside[k]; if (this.edge[c] < 5.5 && this.cy[c] < 20) band.push(c); }
+      this.band = Int32Array.from(band);
+      const inBand = new Int32Array(NN).fill(-1);
+      for (let k = 0; k < band.length; k++) inBand[band[k]] = k;
+      this.bandNb = new Int32Array(band.length * 4);
+      for (let k = 0; k < band.length; k++) {
+        const c = band[k];
+        this.bandNb[k * 4] = inBand[c - 1]; this.bandNb[k * 4 + 1] = inBand[c + 1];
+        this.bandNb[k * 4 + 2] = inBand[c - N]; this.bandNb[k * 4 + 3] = inBand[c + N];
+      }
+      // 海床单元沿弧线的左右邻居，以及陡坡上的下滑去向
+      const nf = floor.length;
+      this.floorL = new Int32Array(nf); this.floorR = new Int32Array(nf);
+      this.floorNext = new Int32Array(floor.length);
+      for (let k = 0; k < nf; k++) {
+        const c = floor[k], i = c % N;
+        const L = i > 0 ? floorCol[i - 1] : -1, Rr = i < N - 1 ? floorCol[i + 1] : -1;
+        this.floorL[k] = L; this.floorR[k] = Rr;
+        this.floorNext[k] = this.cx[c] < 0 ? Rr : L;      // 向圆心方向滑
+      }
+      this.coreY = -R + P.coreR * 0.55;
+      // 地核加热 / 热泉范围：heatW 峰值为 1（高斯），ventW 归一化后总和为 1
+      this.coreCells = []; this.heatW = []; this.ventW = [];
+      let wsum = 0;
+      for (let k = 0; k < inside.length; k++) {
+        const c = inside[k];
+        const dx = this.cx[c], dy = this.cy[c] - this.coreY;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 46 * 46) {
+          const w = Math.exp(-d2 / (2 * P.coreRad * P.coreRad));
+          this.coreCells.push(c); this.heatW.push(w); this.ventW.push(w); wsum += w;
+        }
+      }
+      this.coreCells = Int32Array.from(this.coreCells);
+      this.heatW = Float32Array.from(this.heatW);
+      this.ventW = Float32Array.from(this.ventW.map(w => w / wsum));
+      // 内壁附着位：只有受光的上半圈内壁可以附着（附生藻层）
+      this.slotCap = new Uint8Array(NN); this.slotUse = new Uint8Array(NN);
+      this.wallCells = [];
+      for (let k = 0; k < inside.length; k++) {
+        const c = inside[k];
+        if (this.edge[c] < 1.3) { this.wallCells.push(c); if (this.cy[c] > 22) this.slotCap[c] = P.wallSlots; }   // 贴壁的一圈内壁（按到壁面的距离判定）
+      }
+      this.wallCells = Int32Array.from(this.wallCells);
+      this.corePh = [rng.range(0, 6.283), rng.range(0, 6.283)];
+      this.ventTot = 0; this.buriedTot = 0;
+      this.coreX = 0;
+      this.coreReserve = 0;
+      this.time = 0; this.sun = 0; this.sunI = 1; this.coreI = 1;
+      // 初始温度：地核附近略暖
+      for (let k = 0; k < this.coreCells.length; k++) this.T[this.coreCells[k]] = this.heatW[k] * 1.2;
+    }
+
+    /* 世界坐标 → 网格下标（圆外返回 -1） */
+    cellOf(x, y) {
+      const N = this.N, h = this.h, R = this.R;
+      const i = ((x + R) / h) | 0, j = ((y + R) / h) | 0;
+      if (i < 0 || j < 0 || i >= N || j >= N) return -1;
+      const c = j * N + i;
+      return this.mask[c] ? c : -1;
+    }
+
+    /* 粒子位置钳制在圆内（留出边缘余量，保证其所在网格有效） */
+    clampPos(o) {
+      const lim = this.R - 1.6 * this.h, d = Math.sqrt(o.x * o.x + o.y * o.y);
+      if (d > lim) { const q = lim / d; o.x *= q; o.y *= q; return true; }
+      return false;
+    }
+
+    /* 取某点流速（写入 o.fu / o.fv） */
+    velAt(o) {
+      const N = this.N, hi = N - 1.001;
+      let gx = o.x / this.h + N * 0.5 - 0.5, gy = o.y / this.h + N * 0.5 - 0.5;
+      gx = gx < 0 ? 0 : gx > hi ? hi : gx; gy = gy < 0 ? 0 : gy > hi ? hi : gy;
+      o.fu = bilin(this.u, gx, gy, N); o.fv = bilin(this.v, gx, gy, N);
+    }
+
+    /* ---------- 压力投影：Gauss-Seidel 求解泊松方程，使速度场无散度。壁面为自由滑移 ---------- */
+    project(K) {
+      const N = this.N, inside = this.inside, fl = this.flags, n = inside.length;
+      const u = this.u, v = this.v, p = this.p, div = this.div;
+      for (let k = 0; k < n; k++) {
+        const c = inside[k], f = fl[c];
+        const r = f & 2 ? -u[c] : u[c + 1];
+        const l = f & 1 ? -u[c] : u[c - 1];
+        const t = f & 8 ? -v[c] : v[c + N];
+        const b = f & 4 ? -v[c] : v[c - N];
+        div[c] = -0.5 * (r - l + t - b);
+        p[c] = 0;
+      }
+      // 对称逐次超松弛（前后交替扫描，松弛因子 >1 收敛明显快于普通 Gauss-Seidel）
+      const om = this.P.sor, keep = 1 - om;
+      for (let it = 0; it < K; it++) {
+        if (it & 1) {
+          for (let k = n - 1; k >= 0; k--) {
+            const c = inside[k], f = fl[c];
+            p[c] = keep * p[c] + om * 0.25 * (div[c] + (f & 1 ? p[c] : p[c - 1]) + (f & 2 ? p[c] : p[c + 1]) + (f & 4 ? p[c] : p[c - N]) + (f & 8 ? p[c] : p[c + N]));
+          }
+        } else {
+          for (let k = 0; k < n; k++) {
+            const c = inside[k], f = fl[c];
+            p[c] = keep * p[c] + om * 0.25 * (div[c] + (f & 1 ? p[c] : p[c - 1]) + (f & 2 ? p[c] : p[c + 1]) + (f & 4 ? p[c] : p[c - N]) + (f & 8 ? p[c] : p[c + N]));
+          }
+        }
+      }
+      for (let k = 0; k < n; k++) {
+        const c = inside[k], f = fl[c];
+        u[c] -= 0.5 * ((f & 2 ? p[c] : p[c + 1]) - (f & 1 ? p[c] : p[c - 1]));
+        v[c] -= 0.5 * ((f & 8 ? p[c] : p[c + N]) - (f & 4 ? p[c] : p[c - N]));
+      }
+    }
+
+    /* 羽流口缓慢游移：二维里一根笔直对称的羽流并不真实，让热源中心在地核范围内缓慢漂移，对流形态随之不断重组 */
+    updateCore() {
+      const t = this.time, ph = this.corePh, P = this.P;
+      const wx = P.ventWander * (Math.sin(0.041 * t + ph[0]) + 0.5 * Math.sin(0.113 * t + ph[1]));
+      this.coreX = wx;
+      const cc = this.coreCells, hw = this.heatW, vw = this.ventW, sig2 = 2 * P.coreRad * P.coreRad;
+      const cy0 = this.coreY, cx = this.cx, cy = this.cy;
+      let sum = 0;
+      for (let k = 0; k < cc.length; k++) {
+        const c = cc[k], dx = cx[c] - wx, dy = cy[c] - cy0;
+        const w = Math.exp(-(dx * dx + dy * dy) / sig2);
+        hw[k] = w; sum += w;
+      }
+      if (sum > 0) for (let k = 0; k < cc.length; k++) vw[k] = hw[k] / sum;
+    }
+
+    /* ---------- 热源/热汇：恒星加热透光层、夜间海面辐射冷却、地核加热、外壳散热 ---------- */
+    thermo(dt) {
+      const inside = this.inside, fl = this.flags, T = this.T, P = this.P, R = this.R;
+      const S = this.sun;
+      const heatK = dt * P.sunHeat * S * this.sunI * this.sunI;
+      const coolK = dt * P.cool * (1 - S);
+      const relax = 1 - dt * P.relax;
+      for (let k = 0; k < inside.length; k++) {
+        const c = inside[k];
+        let t = T[c] * relax + heatK * this.heat[c];
+        if ((fl[c] & 8) && this.cy[c] > 0) t -= coolK * (0.4 + 0.6 * this.cy[c] / R);
+        T[c] = t > 9 ? 9 : t < -9 ? -9 : t;
+      }
+      const ck = dt * this.coreI * this.coreI * P.coreHeat;
+      const cc = this.coreCells, hw = this.heatW;
+      for (let k = 0; k < cc.length; k++) T[cc[k]] += ck * hw[k];
+      // 热泉释放营养盐（来自地核储备）
+      // 储备低于一半时热泉自动减弱：地核是个自调节的库，不会被抽干
+      const f = Math.min(1.5, this.coreReserve / (P.totalNut * P.coreShare * 0.5));
+      const vk = dt * this.coreI * P.vent * f;
+      if (this.coreReserve > 0 && vk > 0) {
+        const avail = Math.min(vk, this.coreReserve), nut = this.nut, vw = this.ventW, q = avail / vk;
+        for (let k = 0; k < cc.length; k++) nut[cc[k]] += vk * vw[k] * q;
+        this.coreReserve -= avail; this.ventTot += avail;
+      }
+    }
+
+    /* ---------- 光照：自上而下逐列积分，两个波段，藻类自遮蔽；同时记录各单元吸收的热量 ---------- */
+    updateLight(algae) {
+      const N = this.N, mask = this.mask, absW = this.absW, absC = this.absC;
+      absW.fill(0); absC.fill(0);
+      for (let k = 0; k < algae.length; k++) {
+        const a = algae[k]; if (!a.alive) continue;
+        const c = a.c; absW[c] += a.absW; absC[c] += a.absC;
+      }
+      this.lightFromAbs();
+    }
+    /* 自上而下逐列积分两个波段（各单元的吸收量 absW/absC 已备好） */
+    lightFromAbs() {
+      const N = this.N, mask = this.mask, absW = this.absW, absC = this.absC;
+      const S = this.sun * this.sunI;
+      const kw = this.P.kW * this.h, kc = this.P.kC * this.h, invH = 1 / this.h;
+      const irrW = this.irrW, irrC = this.irrC, heat = this.heat;
+      for (let i = 0; i < N; i++) {
+        let tw = 1, tc = 1;
+        for (let j = N - 1; j >= 0; j--) {
+          const c = j * N + i;
+          if (!mask[c]) continue;
+          const ptw = tw, ptc = tc;
+          tw *= expn(kw + absW[c] * invH);
+          tc *= expn(kc + absC[c] * invH);
+          irrW[c] = tw * 0.55 * S; irrC[c] = tc * 0.45 * S;
+          heat[c] = (ptw - tw) * 0.55 + (ptc - tc) * 0.45;
+        }
+      }
+    }
+
+    /* ---------- 一个流体步 ----------
+     * 顺序：外力 → 压力投影（无散度）→ 以该速度场对 速度/温度/营养盐/碎屑 做半拉格朗日平流 → 扩散 → 守恒校正 → 热源热汇 */
+    fluidStep(dt) {
+      const N = this.N, h = this.h, n = this.nIn, inside = this.inside, ci = this.ci, cj = this.cj;
+      const fl = this.flags, P = this.P;
+      const impU = this.impU, impV = this.impV;
+      let u = this.u, v = this.v, u0 = this.u0, v0 = this.v0;
+      let T = this.T, T0 = this.T0, nut = this.nut, nut0 = this.nut0, det = this.det, det0 = this.det0;
+      const sed = this.sed;
+
+      // 1) 碎屑沉到海床 → 沉积物（下沉通量先于平流析出）
+      const sink = P.detSink, fr = dt / h;
+      const floor = this.floor;
+      for (let k = 0; k < floor.length; k++) {
+        const c = floor[k];
+        const f = (sink - v[c]) * fr;
+        if (f > 0 && det[c] > 0) { const dep = det[c] * (f > 1 ? 1 : f); det[c] -= dep; sed[c] += dep; }
+      }
+      // 2) 守恒量平流前的总量
+      let nut0t = 0, det0t = 0;
+      for (let k = 0; k < n; k++) { const c = inside[k]; nut0t += nut[c]; det0t += det[c]; }
+
+      // 3) 外力：用户搅动 + 温度浮力
+      const B = P.buoy * dt, vmax = P.vmax;
+      for (let k = 0; k < n; k++) {
+        const c = inside[k];
+        let uu = u[c] + impU[c], vv = v[c] + impV[c] + B * T[c];
+        impU[c] = 0; impV[c] = 0;
+        u[c] = uu > vmax ? vmax : uu < -vmax ? -vmax : uu;
+        v[c] = vv > vmax ? vmax : vv < -vmax ? -vmax : vv;
+      }
+      this.project(P.iters);
+
+      // 4) 平流：每个单元只回溯一次，五个场共用（碎屑额外叠加下沉）
+      const s = dt / h, c0 = (N - 1) * 0.5, rr = N * 0.5 - 1, rr2 = rr * rr, hi = N - 1.001, ss = s * sink;
+      for (let k = 0; k < n; k++) {
+        const c = inside[k];
+        let gx = ci[k] - s * u[c], gy = cj[k] - s * v[c];
+        gx = gx < 0 ? 0 : gx > hi ? hi : gx; gy = gy < 0 ? 0 : gy > hi ? hi : gy;
+        const dx = gx - c0, dy = gy - c0, d2 = dx * dx + dy * dy;
+        if (d2 > rr2) { const q = rr / Math.sqrt(d2); gx = c0 + dx * q; gy = c0 + dy * q; }
+        u0[c] = bilin(u, gx, gy, N); v0[c] = bilin(v, gx, gy, N);
+        T0[c] = bilin(T, gx, gy, N); nut0[c] = bilin(nut, gx, gy, N);
+        let gy2 = gy - ss; if (gy2 < 0) gy2 = 0;
+        det0[c] = bilin(det, gx, gy2, N);
+      }
+      let t = u; this.u = u = u0; this.u0 = u0 = t;
+      t = v; this.v = v = v0; this.v0 = v0 = t;
+      t = T; this.T = T = T0; this.T0 = T0 = t;
+      t = nut; this.nut = nut = nut0; this.nut0 = nut0 = t;
+      t = det; this.det = det = det0; this.det0 = det0 = t;
+
+      // 5) 扩散（温度与营养盐做显式扩散；碎屑靠数值扩散即可）
+      this.diffuse(T, T0, P.diffT); t = T; this.T = T = T0; this.T0 = T0 = t;
+      this.diffuse(nut, nut0, P.diffN); t = nut; this.nut = nut = nut0; this.nut0 = nut0 = t;
+
+      // 6) 守恒校正：半拉格朗日在壁面附近有数值损耗/增益，这里把差额均匀归还，保证物质守恒
+      let nut1 = 0, det1 = 0;
+      for (let k = 0; k < n; k++) { const c = inside[k]; nut1 += nut[c]; det1 += det[c]; }
+      // 不足：均匀补上；过量：按比例缩回。不能用「均匀扣 + 截断到 0」——水华把多数格子抽空后，空格里扣不动，多出来的就留下了
+      const cn = (nut0t - nut1) / n, cd = (det0t - det1) / n;
+      if (cn > 1e-12) for (let k = 0; k < n; k++) { nut[inside[k]] += cn; }
+      else if (cn < -1e-12 && nut1 > 0) { const f = nut0t / nut1; for (let k = 0; k < n; k++) { const c = inside[k]; nut[c] *= f; } }
+      if (cd > 1e-12) for (let k = 0; k < n; k++) { det[inside[k]] += cd; }
+      else if (cd < -1e-12 && det1 > 0) { const f = det0t / det1; for (let k = 0; k < n; k++) { const c = inside[k]; det[c] *= f; } }
+
+      // 7) 热源热汇
+      this.updateCore();
+      this.thermo(dt);
+    }
+
+    /* ---------- 溶解养分的三乘三邻域平均（可分离求和，每个模拟步算一次，供水藻摄取用） ---------- */
+    avgNut() {
+      const N = this.N, nut = this.nut, mask = this.mask, a = this.nut3, t = this.tmp, inside = this.inside;
+      for (let k = 0; k < inside.length; k++) {
+        const c = inside[k];
+        t[c] = nut[c] + (mask[c - 1] ? nut[c - 1] : 0) + (mask[c + 1] ? nut[c + 1] : 0);
+      }
+      for (let k = 0; k < inside.length; k++) {
+        const c = inside[k], dn = mask[c - N], up = mask[c + N];
+        a[c] = (t[c] + (dn ? t[c - N] : 0) + (up ? t[c + N] : 0)) / (3 + (dn ? 3 : 0) + (up ? 3 : 0));
+      }
+    }
+
+    /* ---------- 显式四邻扩散 ---------- */
+    diffuse(f, f0, d) {
+      const N = this.N, inside = this.inside, fl = this.flags;
+      for (let k = 0; k < inside.length; k++) {
+        const c = inside[k], flg = fl[c];
+        const l = flg & 1 ? f[c] : f[c - 1], r = flg & 2 ? f[c] : f[c + 1];
+        const b = flg & 4 ? f[c] : f[c - N], tt = flg & 8 ? f[c] : f[c + N];
+        f0[c] = f[c] + d * (l + r + b + tt - 4 * f[c]);
+      }
+    }
+
+    /* ---------- 海床：菌席生长/矿化、沉积物滑落、掩埋、再悬浮 ---------- */
+    benthos(dt) {
+      const P = this.P, band = this.band, nb = this.bandNb, floor = this.floor;
+      const sed = this.sed, mat = this.mat, nut = this.nut, T = this.T;
+      const tmp = this.tmp, tmp2 = this.tmp2;
+      // 1) 菌席吃沉积物而生长（一部分变成菌席生物量，其余矿化为溶解养分）；菌席与沉积物自身也在缓慢分解
+      for (let k = 0; k < band.length; k++) {
+        const c = band[k];
+        const s = sed[c]; let m = mat[c];
+        const tf = tempF(T[c]);
+        let rel = 0;
+        if (m > 0.001 && s > 0) {
+          const grow = P.matGrow * m * (s / (s + 0.5)) * tf * dt;
+          const take = Math.min(s * 0.5, grow / P.matEff);
+          const g = take * P.matEff;
+          sed[c] = s - take; m += g; rel += take - g;
+        }
+        if (m > 0) {
+          const md = m * P.matDecay * tf * dt; m -= md; rel += md;
+          if (m > P.matCap) { rel += m - P.matCap; m = P.matCap; }
+          mat[c] = m;
+        }
+        if (s > 0) { const sd = s * P.sedDecay * tf * dt; sed[c] -= sd; rel += sd; }
+        if (rel > 0) nut[c] += rel;
+        tmp[c] = 0; tmp2[c] = 0;
+      }
+      // 2) 菌席在带内蔓延；陡壁上的沉积物与菌席向碗底滑落（显式通量，避免顺序偏差）
+      const kd = P.matSpread * dt, ks = P.sedSlide * dt, km = P.matSlide * dt;
+      for (let k = 0; k < band.length; k++) {
+        const c = band[k], m = mat[c];
+        if (m > 0) {
+          for (let q = 0; q < 4; q++) {
+            const o = nb[k * 4 + q];
+            if (o >= 0) { const oc = band[o], f = kd * (m - mat[oc]); if (f > 0) { tmp2[c] -= f; tmp2[oc] += f; } }
+          }
+        }
+      }
+      for (let k = 0; k < floor.length; k++) {
+        const c = floor[k], nx = this.floorNext[k];
+        if (nx < 0 || Math.abs(this.cx[c]) <= 0.62 * this.R) continue;
+        const s = sed[c]; if (s > 0) { const f = s * ks; tmp[c] -= f; tmp[nx] += f; }
+        const m = mat[c]; if (m > 0) { const f = m * km; tmp2[c] -= f; tmp2[nx] += f; }
+      }
+      for (let k = 0; k < band.length; k++) {
+        const c = band[k];
+        sed[c] = Math.max(0, sed[c] + tmp[c]);
+        mat[c] = Math.max(0, mat[c] + tmp2[c]);
+      }
+      // 2b) 水柱中的微生物矿化：悬浮碎屑被细菌分解为溶解养分（微生物环）
+      {
+        const det = this.det, inside = this.inside;
+        for (let k = 0; k < inside.length; k++) {
+          const c = inside[k], d = det[c];
+          if (d > 1e-5) { const f = d * P.detDecay * tempF(T[c]) * dt; det[c] = d - f; nut[c] += f; }
+        }
+      }
+      // 3) 掩埋：地核附近的沉积物被吞入地核储备，其余海床极慢地埋藏
+      let buried = 0;
+      const cc = this.coreCells, gb = P.buryGlobal * dt;
+      for (let k = 0; k < cc.length; k++) {
+        const c = cc[k];
+        if (this.flags[c] & 4) {
+          const f = P.bury * dt;
+          const take = Math.min(sed[c], sed[c] * f); sed[c] -= take; buried += take;
+          const mt = Math.min(mat[c], mat[c] * f * 0.3); mat[c] -= mt; buried += mt;
+        }
+      }
+      for (let k = 0; k < floor.length; k++) { const c = floor[k]; const s = sed[c]; if (s > 0) { const f = s * gb; sed[c] = s - f; buried += f; } }
+      this.coreReserve += buried; this.buriedTot += buried;
+      // 4) 强水流把沉积物重新卷起
+      const thr = P.resuspend, u = this.u, v = this.v;
+      for (let k = 0; k < floor.length; k++) {
+        const c = floor[k];
+        if (sed[c] > 0.05 && u[c] * u[c] + v[c] * v[c] > thr * thr) {
+          const f = sed[c] * 0.15 * dt;
+          sed[c] -= f; this.det[c] += f;
+        }
+      }
+    }
+
+    /* ---------- 用户搅动：在 (x,y) 附近注入速度冲量 ---------- */
+    stir(x, y, vx, vy, radius) {
+      const N = this.N, h = this.h, r2 = radius * radius;
+      const i0 = Math.max(0, ((x - radius + this.R) / h) | 0), i1 = Math.min(N - 1, ((x + radius + this.R) / h) | 0);
+      const j0 = Math.max(0, ((y - radius + this.R) / h) | 0), j1 = Math.min(N - 1, ((y + radius + this.R) / h) | 0);
+      const impU = this.impU, impV = this.impV, mask = this.mask;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const c = j * N + i; if (!mask[c]) continue;
+        const dx = this.cx[c] - x, dy = this.cy[c] - y, d2 = dx * dx + dy * dy;
+        if (d2 > r2) continue;
+        const w = 1 - d2 / r2;
+        impU[c] += vx * w * 0.5; impV[c] += vy * w * 0.5;
+      }
+    }
+  }
+  G.World = World;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 生命方舟 · Genesis — 生命层
+ * 本文件：基因组与突变、表型（基因如何变成身体与行为）、物种的实时聚类与命名、配色。
+ * 所有"规则"都在这里：没有任何预编排的行为，生物只根据自身基因与局部环境做决策。
+ */
+(function (root) {
+  'use strict';
+  const G = root.Genesis = root.Genesis || {};
+  const clamp = G.clamp, clamp01 = G.clamp01;
+
+  G.ALGAE_GENES = ['体型', '色素', '浮力', '泳动', '毒性', '摄取'];
+  G.ANIMAL_GENES = ['体型', '速度', '食性', '感知', '繁殖', '装甲', '光偏好', '色相'];
+  // 功能基因权重（用于物种界定；色相只是谱系标记，不计入）
+  const WA = Float32Array.from([1.0, 1.1, 0.8, 0.8, 0.9, 0.9]);
+  const WZ = Float32Array.from([1.0, 0.8, 1.3, 0.7, 0.7, 0.8, 0.8, 0.0]);
+  const NA = Math.hypot(...WA), NZ = Math.hypot(...WZ);
+
+  function gdist(g, m, W, norm) {
+    let s = 0;
+    for (let i = 0; i < g.length; i++) { const d = (g[i] - m[i]) * W[i]; s += d * d; }
+    return Math.sqrt(s) / norm;
+  }
+  G.gdist = gdist;
+
+  /* 突变：每个基因以一定概率发生小幅高斯漂移，偶发大跳变。rate 为辐射倍率 */
+  function mutate(rng, g, rate, prob) {
+    const o = new Float32Array(g.length);
+    for (let i = 0; i < g.length; i++) {
+      let v = g[i];
+      if (rng.next() < prob) v += rng.gauss() * (rng.next() < 0.06 ? 0.25 : 0.07) * rate;
+      o[i] = clamp01(v);
+    }
+    return o;
+  }
+  G.mutate = mutate;
+
+  /* ---------- 藻类表型 ---------- */
+  function algaeTraits(g, P) {
+    const r = P.algR0 + P.algR1 * g[0];
+    const M = 0.5 * Math.pow(r / 0.4, 1.5);
+    const p = g[1], aw = 0.9 - 0.6 * p, ac = 0.35 + 0.55 * p;
+    const vb = (0.3 + 1.2 * g[5]) * (1 - 0.65 * g[4]), hm = 0.5 * M;
+    return {
+      r, M, halfM: hm, sM: Math.sqrt(M),
+      aw, ac,
+      sink: 0.3 + 0.2 * M,                  // 体型越大沉得越快
+      rise: 2.2 * Math.pow(g[2], 1.5),       // 正浮力（气泡体）
+      swim: 5 * g[3],                        // 鞭毛泳动
+      tox: g[4],
+      up: g[5],
+      vmax: vb * (P.sym ? 2 * Math.pow(P.refM, -0.4) * hm : Math.pow(M, 0.6)),   // 对称模式：相对摄取率与参照细胞在旧公式下相同，且与体型无关
+      ks: (0.08 + 0.5 * (1 - g[5])) * (1 + 0.8 * g[0]),
+      absW: r * r * aw * P.kAbs, absC: r * r * ac * P.kAbs,
+      col: algaeColor(p),
+    };
+  }
+  G.algaeTraits = algaeTraits;
+
+  /* ---------- 动物表型 ---------- */
+  function animalTraits(g, P) {
+    const size = g[0], speed = g[1], d = g[2], sense = g[3], fec = g[4], armor = g[5], photo = g[6];
+    const aMax = P.aMax + 1.8 * d * d;                           // 肉食者可以长得比植食者更大（口径军备竞赛的上限更高）
+    const a = P.aMin + (aMax - P.aMin) * size;                   // 成体半径
+    const mmax = P.m0 * Math.pow(a / P.aMin, P.mExp);            // 成体质量（以限制性养分计）
+    const vmax = P.vMin + (P.vMax - P.vMin) * speed * (1 - 0.3 * armor);
+    return {
+      a, mmax, vmax,
+      rs: a * (1.1 + 1.6 * sense * sense),                      // 觅藻半径（约 1.3 个体半径）
+      rsPrey: a * (3.0 + 4.8 * sense),                          // 探测猎物与天敌的视觉半径（有效距离还取决于局部光照）
+      wAlg: clamp01((0.66 - d) / 0.50),                         // 对藻的专化度（同时决定消化与滤食效率；d>=0.66 不能以藻维生）
+      wDet: Math.max(0, 0.9 * Math.exp(-((d - 0.4) / 0.20) * ((d - 0.4) / 0.20)) - 0.03),   // 对碎屑/菌席的食欲：杂食者最擅长，严格肉食者几乎不吃
+      wPrey: clamp01((d - 0.36) / 0.48),                        // 对活猎物的专化度（同时决定捕猎成功率与肉类同化效率）
+      maint: 1 + 0.25 * sense + 0.15 * armor,                    // 维持代价倍率
+      adv: 1 / (1 + Math.pow(a / 2, 1.2)),                       // 被水流裹挟的程度（小个体更随波逐流）
+      dragF: Math.sqrt(a / 1.5),
+      mat: (P.matAge0 + P.matAge1 * size) * Math.pow(mmax / 24, P.matExp),   // 成熟年龄（随体重变长）
+      repT: (P.repCd0 + (1 - fec) * 8) * Math.pow(mmax / 24, P.repExp),       // 两次繁殖的间隔
+      life: P.life0 * Math.pow(mmax / 24, P.lifeExp),             // 寿命（异速生长：大个体活得更久）
+      nKids: 1 + Math.round(fec * 3),
+      invest: 0.16 + 0.22 * (1 - fec),                           // r/K 权衡：高繁殖力每胎小，低繁殖力单胎投入大、幼体更能抗饿
+      turn: 3 + 5 / a,
+      ipref: photo * photo * 0.9,                                // 偏好的光照强度
+      diet: d, armor, speed, size,
+      col: animalColor(d, g[7]),
+    };
+  }
+  G.animalTraits = animalTraits;
+
+  /* ---------- 配色 ---------- */
+  function algaeColor(p) {
+    // 0 翡翠绿 → 0.5 金褐（硅藻色）→ 1 朱红（红藻色）
+    let r, g, b;
+    if (p < 0.5) { const t = p * 2; r = 0.30 + 0.70 * t; g = 0.95 - 0.15 * t; b = 0.62 - 0.28 * t; }
+    else { const t = (p - 0.5) * 2; r = 1.0; g = 0.80 - 0.50 * t; b = 0.34 + 0.08 * t; }
+    return [r, g, b];
+  }
+  G.algaeColor = algaeColor;
+
+  function hsl(h, s, l) {
+    h = ((h % 1) + 1) % 1;
+    const f = n => { const k = (n + h * 12) % 12; return l - s * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
+    return [f(0), f(8), f(4)];
+  }
+  function animalColor(d, hue) {
+    // 底色由食性决定：食藻 青蓝 → 杂食/食腐 紫粉 → 捕食 朱橙；再与谱系色相混合
+    let r, g, b;
+    if (d < 0.5) { const t = d * 2; r = 0.36 + 0.45 * t; g = 0.84 - 0.25 * t; b = 1.0; }
+    else { const t = (d - 0.5) * 2; r = 0.81 + 0.19 * t; g = 0.59 - 0.22 * t; b = 1.0 - 0.71 * t; }
+    const h = hsl(hue, 0.75, 0.6);
+    return [r * 0.55 + h[0] * 0.45, g * 0.55 + h[1] * 0.45, b * 0.55 + h[2] * 0.45];
+  }
+  G.animalColor = animalColor;
+
+  /* ---------- 物种命名 ---------- */
+  const NA1 = ['翠', '碧', '黛', '青', '幽', '澄', '皎', '霜', '隐', '微', '纤', '柔', '沉', '浮', '金', '赤'];
+  const NA2 = ['光', '鳞', '珠', '铃', '星', '露', '纱', '羽', '环', '盘', '伞', '蕊', '沫', '泡', '丝', '膜'];
+  const NZ1 = ['赤', '朱', '丹', '绯', '青', '玄', '白', '银', '灰', '幽', '斑', '环', '刺', '棘', '梭', '箭', '针', '灯', '雾', '晕'];
+  const NZ2 = ['轮', '纤', '梭', '涡', '铃', '蛭', '芽', '尾', '须', '足', '盘', '囊', '杯', '盔'];
+  function makeName(dom, g, rng) {
+    if (dom === 0) {
+      const p = g[1], suf = p < 0.34 ? '藻' : p < 0.67 ? '硅藻' : '红藻';
+      return rng.pick(NA1) + rng.pick(NA2) + suf;
+    }
+    const d = g[2], suf = d < 0.38 ? (g[6] < 0.3 ? '沙虫' : '轮虫') : d < 0.62 ? '涡虫' : '猎虫';
+    return rng.pick(NZ1) + rng.pick(NZ2) + suf;
+  }
+  G.makeName = makeName;
+
+  /* ---------- 物种池：按功能基因距离实时聚类 ----------
+   * 一个新生个体的基因离"亲本所在物种"的质心足够近 → 归入该物种；
+   * 否则看是否落在某个现存物种附近；都不落 → 新物种诞生（记录母种）。
+   * 质心随成员缓慢漂移，因此渐变式演化不会被误报为新种，只有真正的分化才会分叉。 */
+  class Taxonomy {
+    constructor(dom, P, rng, engine) {
+      this.dom = dom; this.P = P; this.rng = rng; this.E = engine;
+      this.W = dom === 0 ? WA : WZ; this.norm = dom === 0 ? NA : NZ;
+      this.all = []; this.live = [];
+    }
+    found(g, parentId) {
+      const s = {
+        id: this.all.length, dom: this.dom, parent: parentId, born: this.E.time, died: -1,
+        count: 0, peak: 0, mean: new Float32Array(g), est: false, name: makeName(this.dom, g, this.rng),
+        genMean: 0,
+      };
+      this.all.push(s); this.live.push(s);
+      return s;
+    }
+    classify(g, parentId) {
+      const par = parentId >= 0 ? this.all[parentId] : null;
+      if (par && par.count > 0 && gdist(g, par.mean, this.W, this.norm) < this.P.spTau) return par;
+      let best = null, bd = this.P.spTau * 0.9;
+      for (let k = 0; k < this.live.length; k++) {
+        const s = this.live[k], d = gdist(g, s.mean, this.W, this.norm);
+        if (d < bd) { bd = d; best = s; }
+      }
+      return best;
+    }
+    born(sp, g) {
+      const s = this.all[sp], m = s.mean;
+      if (s.count === 0 && s.died >= 0) {       // 休眠卵孵化等：已灭绝的物种重新出现
+        s.died = -1; this.live.push(s);
+        if (s.est) this.E.onSpeciesRevived(s);
+      }
+      s.count++;
+      if (s.count > s.peak) s.peak = s.count;
+      for (let i = 0; i < g.length; i++) m[i] += (g[i] - m[i]) * 0.03;
+      if (!s.est && s.count >= this.P.spEstablish) {
+        s.est = true;
+        this.E.onSpeciesEstablished(s);
+      }
+    }
+    died(sp) {
+      const s = this.all[sp];
+      if (--s.count <= 0) {
+        s.count = 0; s.died = this.E.time;
+        const i = this.live.indexOf(s);
+        if (i >= 0) { this.live[i] = this.live[this.live.length - 1]; this.live.pop(); }
+        if (s.est) this.E.onSpeciesExtinct(s);
+      }
+    }
+  }
+  G.Taxonomy = Taxonomy;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 生命方舟 · Genesis — 引擎
+ * 把世界（流体/光/物质）与生命（藻类、动物、休眠卵、碎屑）组织成一个可步进的整体；
+ * 负责"方舟协议"（创世与灭绝兜底）、编年史事件检测、统计，以及对外交互接口。
+ * 纯计算，无 DOM 依赖。
+ */
+(function (root) {
+  'use strict';
+  const G = root.Genesis = root.Genesis || {};
+  const clamp = G.clamp, bilin = G.bilin, tempF = G.tempF;
+  const PREY_RATIO = 0.85;     // 只有小于自己一定比例的异种个体才会被当作猎物
+  const REF_CAP = 3, REF_LEAK = 0.28;   // 壁面掩体的容量：一个空间格子（10×10）最多完全藏住 REF_CAP 只；每多挤进一只，可见度放出 REF_LEAK
+  const TAU = 6.283185307179586;
+  const d2Wall = a => a.x * a.x + a.y * a.y;
+  let attachLim2 = 0;
+
+  /* ---------- 空间哈希（链表式，零分配重建） ---------- */
+  class Hash {
+    constructor(cs, n, R) {
+      this.cs = cs; this.R = R; this.dim = Math.ceil((2 * R) / cs);
+      this.head = new Int32Array(this.dim * this.dim); this.next = new Int32Array(n);
+      this.cnt = new Uint16Array(this.dim * this.dim);   // 每个格子里的个体数（局部拥挤度）
+      this.i0 = 0; this.i1 = 0; this.j0 = 0; this.j1 = 0;
+    }
+    clear() { this.head.fill(-1); this.cnt.fill(0); }
+    insert(k, x, y) {
+      const d = this.dim;
+      let i = ((x + this.R) / this.cs) | 0, j = ((y + this.R) / this.cs) | 0;
+      if (i < 0) i = 0; else if (i >= d) i = d - 1;
+      if (j < 0) j = 0; else if (j >= d) j = d - 1;
+      const b = j * d + i;
+      this.next[k] = this.head[b]; this.head[b] = k; this.cnt[b]++;
+    }
+    box(x, y, r) {
+      const d = this.dim, cs = this.cs, R = this.R;
+      let i0 = ((x - r + R) / cs) | 0, i1 = ((x + r + R) / cs) | 0, j0 = ((y - r + R) / cs) | 0, j1 = ((y + r + R) / cs) | 0;
+      this.i0 = i0 < 0 ? 0 : i0; this.i1 = i1 >= d ? d - 1 : i1;
+      this.j0 = j0 < 0 ? 0 : j0; this.j1 = j1 >= d ? d - 1 : j1;
+    }
+  }
+
+  /* ---------- 祖先基因型（方舟携带的火种，归一化到 0..1） ---------- */
+  const ANCESTOR = [
+    [0.40, 0.12, 0.30, 0.25, 0.10, 0.50],                 // 藻
+    [0.40, 0.40, 0.22, 0.35, 0.60, 0.10, 0.55, 0.50],     // 滤食者
+    [0.52, 0.55, 0.82, 0.60, 0.15, 0.15, 0.70, 0.88],     // 猎手
+  ];
+
+  class Engine {
+    constructor(opts = {}) {
+      const P = this.P = Object.assign({}, G.PARAMS, opts.params || {});
+      this.seed = opts.seed !== undefined ? (opts.seed >>> 0) : ((Math.random() * 4294967296) >>> 0);
+      if (!this.seed) this.seed = 1;
+      this.rng = new G.Rng(this.seed);
+      this.W = new G.World(P, this.rng);
+      this.time = 0; this.tick = 0; this.nextId = 1;
+      this.rad = 1;                      // 辐射水平 = 突变步长倍率
+      this.algae = []; this.animals = []; this.eggs = []; this.carcasses = []; this.pellets = [];
+      this.fx = [];
+      this.events = [];
+      this.taxA = new G.Taxonomy(0, P, this.rng, this);
+      this.taxZ = new G.Taxonomy(1, P, this.rng, this);
+      this.hashA = new Hash(8, P.maxAlgae + 16, P.R);
+      this.hashZ = new Hash(10, P.maxAnimals + 16, P.R);
+      this.agD = new Float32Array(64);      // 8×8 个 25×25 单位的格子里的浮游藻数量（动物顺着密度梯度找藻丛）
+      this.zD = new Float32Array(64);      // 同一格架上的滤食者数量（猎手据此游向猎物群）
+      this.stage = 0; this.zeroAlgaeT = 0; this.zeroHunterT = 0; this.zeroAnimalT = 0;
+      this.selId = -1; this.selKind = 0; this.selRef = null;
+      this.flags = {}; this.zMax = 0; this.sunOverride = null; this.noAnimals = false;
+      this.deaths = { algE: 0, algAge: 0, algGrazed: 0, zooStarve: 0, zooPred: 0, zooAge: 0 };
+      this.hist = { t: [], alg: [], ani: [], hun: [], nut: [], dis: [], att: [], egg: [] }; this.histT = -1;
+      this.stats = null;
+      this.initFields();
+      this.log('genesis', '方舟凝聚。一滴海水悬于星海之间，地核开始发热。');
+    }
+
+    /* ---------- 初始物质分布：溶解养分（深处略浓）+ 原初有机碎屑 + 菌席 + 地核储备 ---------- */
+    initFields() {
+      const W = this.W, P = this.P, T = P.totalNut, inside = W.inside;
+      W.coreReserve = T * P.coreShare;
+      const dis = T * 0.70;
+      let wsum = 0;
+      for (let k = 0; k < inside.length; k++) wsum += 1 - 0.3 * W.cy[inside[k]] / W.R;
+      for (let k = 0; k < inside.length; k++) { const c = inside[k]; W.nut[c] = (dis / wsum) * (1 - 0.3 * W.cy[c] / W.R); }
+      const detT = T * 0.06, nb = 50;
+      for (let b = 0; b < nb; b++) {
+        let x, y; do { x = this.rng.range(-W.R, W.R); y = this.rng.range(-W.R, W.R); } while (x * x + y * y > (W.R - 10) * (W.R - 10));
+        const amp = detT / nb / (2 * Math.PI * 7 * 7) * W.h * W.h;   // 高斯的面积分 → 离散到网格要乘单元面积
+        for (let k = 0; k < inside.length; k++) {
+          const c = inside[k], dx = W.cx[c] - x, dy = W.cy[c] - y, d2 = dx * dx + dy * dy;
+          if (d2 < 400) W.det[c] += amp * Math.exp(-d2 / (2 * 7 * 7));
+        }
+      }
+      // 碎屑总量校正到恰好 detT（贴壁的高斯团被圆形边界截掉了一点）
+      let dsum = 0; for (let k = 0; k < inside.length; k++) dsum += W.det[inside[k]];
+      if (dsum > 0) { const q = detT / dsum; for (let k = 0; k < inside.length; k++) W.det[inside[k]] *= q; }
+      const band = W.band, m0 = (T * 0.04) / band.length;      // 地核 20% + 溶解 70% + 碎屑 6% + 菌席 4% = 100%
+      for (let k = 0; k < band.length; k++) W.mat[band[k]] = m0;
+    }
+
+    /* ---------- 工具 ---------- */
+    day() { return Math.floor(this.time / this.P.dayLen) + 1; }
+    sunAt(t) { return G.smoothstep(-0.2, 0.35, Math.sin(TAU * t / this.P.dayLen)); }
+    log(kind, text) {
+      this.events.push({ t: this.time, day: this.day(), kind, text });
+      if (this.events.length > 300) this.events.splice(0, this.events.length - 300);
+    }
+    fxPush(k, x, y, a) { if (this.fx.length < 400) this.fx.push({ k, x, y, a, t: this.time }); }
+
+    makeAlga(g, x, y, gen) {
+      const W = this.W;
+      const t = G.algaeTraits(g, this.P);
+      // 表型数值直接挂在个体对象上（热循环里少一层属性访问）
+      const a = { x, y, px: x, py: y, vx: 0, vy: 0, wx: 0, wy: 0, g, col: t.col, res: 0.5, en: 0.5, age: 0, gen, sp: -1, alive: true, c: -1, att: 0, born: this.time,
+        r: t.r, M: t.M, halfM: t.halfM, sM: t.sM, aw: t.aw, ac: t.ac, sink: t.sink, rise: t.rise, swim: t.swim, tox: t.tox,
+        vmax: t.vmax, ks: t.ks, absW: t.absW, absC: t.absC, up: t.up };
+      W.clampPos(a);
+      a.c = W.cellOf(a.x, a.y);
+      return a;
+    }
+    updateR(b) {
+      const q = Math.pow(Math.max(0.01, b.m) / b.mmax, 1 / this.P.mExp);
+      b.rNow = b.a * (q < 0.45 ? 0.45 : q > 1 ? 1 : q);
+    }
+    makeAnimal(g, x, y, gen, m) {
+      const W = this.W, rng = this.rng;
+      const b = {
+        id: this.nextId++, x, y, px: x, py: y, vx: 0, vy: 0, ang: rng.range(0, TAU), g, m, rNow: 0, age: 0, gen, sp: -1, alive: true, c: -1,
+        born: this.time, wander: rng.range(0, TAU), senseT: rng.range(0, this.P.senseEvery), repCd: 6, conjCd: 6, biteCd: 0, burst: 0, feces: 0,
+        threat: null, tgt: null, tgtType: 0, detDir: null, chemD: null, kids: 0, parent: -1, wx: 0, wy: 0,
+      };
+      this.setTraits(b, g);
+      W.clampPos(b);
+      b.c = W.cellOf(b.x, b.y);
+      b.ed = W.R - Math.sqrt(b.x * b.x + b.y * b.y);
+      this.updateR(b);
+      return b;
+    }
+    /* 把表型挂到个体对象上 */
+    setTraits(b, g) {
+      const t = G.animalTraits(g, this.P);
+      b.g = g; b.col = t.col;
+      b.a = t.a; b.mmax = t.mmax; b.vmax = t.vmax; b.rs = t.rs; b.rsPrey = t.rsPrey;
+      b.wAlg = t.wAlg; b.wDet = t.wDet; b.wPrey = t.wPrey;
+      b.maint = t.maint; b.adv = t.adv; b.dragF = t.dragF; b.mat = t.mat; b.life = t.life; b.nKids = t.nKids; b.invest = t.invest; b.turn = t.turn;
+      b.ipref = t.ipref; b.diet = t.diet; b.armor = t.armor; b.speed = t.speed; b.size = t.size; b.repT = t.repT;
+    }
+
+    /* 附生藻：贴在受光内壁上，不随波逐流，也不会被回避内壁的动物啃食 */
+    attach(a) {
+      const c = a.c;
+      if (c < 0 || !this.W.slotCap[c] || this.W.slotUse[c] >= this.W.slotCap[c]) return false;
+      this.W.slotUse[c]++; a.att = 1;
+      const d = Math.sqrt(a.x * a.x + a.y * a.y) || 1, q = (d + 0.6 * this.W.h) / d;
+      a.x *= q; a.y *= q; a.wx = 0; a.wy = 0;
+      return true;
+    }
+    detach(a) {
+      if (!a.att) return;
+      const c = a.c;
+      if (c >= 0 && this.W.slotUse[c] > 0) this.W.slotUse[c]--;
+      a.att = 0;
+      const d = Math.sqrt(a.x * a.x + a.y * a.y) || 1, q = (d - 1.6) / d;
+      a.x *= q; a.y *= q; this.W.clampPos(a);
+    }
+
+    /* ---------- 一步模拟 ---------- */
+    step() {
+      const dt = this.P.tick, W = this.W;
+      this.time += dt; this.tick++;
+      W.time = this.time;
+      W.sun = this.sunOverride != null ? this.sunOverride : this.sunAt(this.time);
+      this.protocol(dt);
+      const A = this.algae, Z = this.animals, ha = this.hashA, hz = this.hashZ;
+      this.prescan(ha, hz);
+      this.tickAnimals(dt, hz, ha);
+      W.avgNut();
+      this.tickAlgae(dt);
+      this.tickEggs(dt); this.tickCarcasses(dt); this.tickPellets(dt);
+      if (this.tick % this.P.fluidEvery === 0) W.fluidStep(this.P.fluidEvery * dt);
+      if (this.tick % 3 === 0) W.benthos(3 * dt);
+      this.compact();
+      if (this.tick % 15 === 0) this.updateStats();
+    }
+
+    /* 一步开始前对全部个体做一次遍历：空间哈希、各单元的光吸收量、藻/猎物密度图 */
+    prescan(ha, hz) {
+      const A = this.algae, Z = this.animals, W = this.W, P = this.P, s = 8 / (2 * P.R);
+      const absW = W.absW, absC = W.absC, d = this.agD, z = this.zD;
+      absW.fill(0); absC.fill(0); d.fill(0); z.fill(0);
+      ha.clear(); hz.clear();
+      for (let k = 0; k < A.length; k++) {
+        const a = A[k]; if (!a.alive) continue;
+        const x = a.x, y = a.y, c = a.c;
+        ha.insert(k, x, y);
+        absW[c] += a.absW; absC[c] += a.absC;
+        if (!a.att) { const i = ((x + 100) * s) | 0, j = ((y + 100) * s) | 0; d[(j < 0 ? 0 : j > 7 ? 7 : j) * 8 + (i < 0 ? 0 : i > 7 ? 7 : i)]++; }
+      }
+      for (let k = 0; k < Z.length; k++) {
+        const b = Z[k]; if (!b.alive) continue;
+        hz.insert(k, b.x, b.y);
+        if (b.diet >= 0.62) continue;
+        const i = ((b.x + 100) * s) | 0, j = ((b.y + 100) * s) | 0;
+        // 猎物的气味：开阔水里的猎物算 0.5，蜷在壁面掩体里的算 0.15——猎手闻得出那里有东西，但不值得专程扑过去
+        z[(j < 0 ? 0 : j > 7 ? 7 : j) * 8 + (i < 0 ? 0 : i > 7 ? 7 : i)] += b.ed < this.P.refugeR ? 0.15 : 0.5;
+      }
+      W.lightFromAbs();
+    }
+    buildAgD(A, Z) {
+      const d = this.agD; d.fill(0);
+      const z = this.zD; z.fill(0);
+      const s = 8 / (2 * this.P.R);
+      for (let k = 0; k < A.length; k++) {
+        const a = A[k]; if (!a.alive || a.att) continue;
+        const i = ((a.x + 100) * s) | 0, j = ((a.y + 100) * s) | 0;
+        d[(j < 0 ? 0 : j > 7 ? 7 : j) * 8 + (i < 0 ? 0 : i > 7 ? 7 : i)]++;
+      }
+      for (let k = 0; k < Z.length; k++) {
+        const b = Z[k]; if (!b.alive || b.diet >= 0.62) continue;
+        const i = ((b.x + 100) * s) | 0, j = ((b.y + 100) * s) | 0;
+        z[(j < 0 ? 0 : j > 7 ? 7 : j) * 8 + (i < 0 ? 0 : i > 7 ? 7 : i)] += b.ed < this.P.refugeR ? 0.15 : 0.5;   // 同上：壁面掩体里的猎物气味很淡
+      }
+    }
+    chem(b, d) {
+      const R = this.P.R;
+      const bi = ((b.x + R) * 0.08) | 0, bj = ((b.y + R) * 0.08) | 0;
+      const i0 = bi < 1 ? 0 : bi - 1, i1 = bi > 6 ? 7 : bi + 1, j0 = bj < 1 ? 0 : bj - 1, j1 = bj > 6 ? 7 : bj + 1;
+      const own = d[bj * 8 + bi];
+      let best = own * 1.15 + 0.6, bx = 0, by = 0;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const v = d[j * 8 + i];
+        if (i === bi && j === bj) continue;
+        const cx = -R + (i + 0.5) * 25 - b.x, cy = -R + (j + 0.5) * 25 - b.y, dist = Math.sqrt(cx * cx + cy * cy) || 1;
+        const sc = v / (1 + dist / 22);
+        if (sc > best) { best = sc; bx = cx / dist; by = cy / dist; }
+      }
+      if (!b.chemD) b.chemD = { x: 0, y: 0 };
+      b.chemD.x = bx; b.chemD.y = by;
+    }
+
+    /* ---------- 方舟协议：创世的分阶段释放 + 彻底灭绝后的火种兜底 ---------- */
+    protocol(dt) {
+      const A = this.algae, Z = this.animals;
+      if (this.noAnimals) { if (this.stage === 0 && this.time >= 3) { this.seedAlgae(60); this.stage = 9; } return; }
+      if (this.stage === 0) {
+        if (this.time >= 3) { this.seedAlgae(60); this.stage = 1; this.log('genesis', '方舟释放首批藻类芽孢。它们在恒星光下开始光合作用，把溶解的养分变成身体。'); }
+      } else if (this.stage === 1) {
+        if (A.length >= 150 || this.time > 100) { this.release(1, 16); this.stage = 2; this.log('genesis', '藻类成势。方舟释放第一批消费者——它们靠滤食藻类为生。'); }
+      } else if (this.stage === 2) {
+        if (Z.length >= 60 || this.time > 320) { this.release(2, 5); this.stage = 3; this.log('genesis', '消费者繁盛。方舟放出休眠的猎手谱系——捕食开始了。'); }
+      } else {
+        let hunters = 0;
+        for (let k = 0; k < Z.length; k++) if (Z[k].alive && Z[k].diet >= 0.62) hunters++;   // 与统计口径一致：食性 ≥ 0.62 算捕食者
+        this.nHunter = hunters;
+        const ark = this.P.ark !== 0;                                     // 对照实验可以关掉兜底：看这个世界自己撑不撑得住
+        if (ark && A.length <= 4) { this.zeroAlgaeT += dt; if (this.zeroAlgaeT > 20) { this.seedAlgae(40); this.zeroAlgaeT = 0; this.log('ark', '藻类几近绝迹。方舟火种重新播下芽孢。'); } }
+        else this.zeroAlgaeT = 0;
+        if (ark && hunters === 0 && Z.length >= 12) { this.zeroHunterT += dt; if (this.zeroHunterT > 240) { this.release(2, 3); this.zeroHunterT = 0; this.log('ark', '捕食者缺席已久，生态位空置。方舟放出 3 只猎手火种。'); } }
+        else if (hunters > 0) this.zeroHunterT = 0;
+        if (ark && Z.length <= 2 && this.eggs.length === 0) { this.zeroAnimalT += dt; if (this.zeroAnimalT > 120) { this.release(1, 8); this.zeroAnimalT = 0; this.log('ark', '动物几近绝迹。方舟火种重新唤醒消费者。'); } }
+        else this.zeroAnimalT = 0;
+      }
+    }
+    jitter(g, amp) {
+      const o = new Float32Array(g.length), rng = this.rng;
+      for (let i = 0; i < g.length; i++) o[i] = G.clamp01(g[i] + rng.gauss() * amp);
+      return o;
+    }
+    seedAlgae(n) {
+      const A = this.algae, W = this.W, rng = this.rng, tax = this.taxA, P = this.P;
+      const wall = W.wallCells;
+      for (let i = 0; i < n && A.length < P.maxAlgae; i++) {
+        let x, y, wc = -1;
+        if (i < n * 0.75) {
+          // 多数芽孢落在受光内壁上，直接萌发为附生藻（生态底座）；其余进入水体
+          for (let tr = 0; tr < 20; tr++) { const c = wall[rng.int(wall.length)]; if (W.slotCap[c] > W.slotUse[c]) { wc = c; break; } }
+        }
+        if (wc >= 0) { x = W.cx[wc]; y = W.cy[wc]; } else { do { x = rng.range(-W.R, W.R); y = rng.range(15, W.R); } while (x * x + y * y > (W.R - 8) * (W.R - 8)); }
+        const g = this.jitter(ANCESTOR[0], 0.10);   // 芽孢自带遗传变异：选择从一开始就有原料
+        const a = this.makeAlga(g, x, y, 1); a.res = 0.8; a.en = 0.7;
+        if (wc >= 0) { a.c = wc; this.attach(a); }
+        W.coreReserve = Math.max(0, W.coreReserve - a.halfM * (1 + a.res));   // 芽孢的生物量来自地核储备
+        const s = tax.classify(g, -1);
+        if (s) a.sp = s.id; else a.sp = tax.found(g, -1).id;
+        tax.born(a.sp, g);
+        A.push(a);
+      }
+    }
+    release(kind, n) {
+      const Z = this.animals, W = this.W, rng = this.rng, tax = this.taxZ, P = this.P;
+      // 消费者释放到有藻类的透光层；猎手在深水中醒来，凭视觉上浮觅食
+      const per = G.animalTraits(ANCESTOR[kind], P).mmax * 0.75;
+      const scale = Math.min(1, W.coreReserve / Math.max(1e-6, per * Math.min(n, P.maxAnimals - Z.length)));
+      for (let i = 0; i < n && Z.length < P.maxAnimals; i++) {
+        let x, y;
+        if (kind === 1) { do { x = rng.range(-60, 60); y = rng.range(20, 85); } while (x * x + y * y > 88 * 88); }
+        else { const ang = rng.range(0, TAU), rr = rng.range(4, 22); x = Math.cos(ang) * rr; y = W.coreY + 4 + Math.abs(Math.sin(ang)) * rr; }
+        const g = this.jitter(ANCESTOR[kind], 0.05);
+        const o = this.makeAnimal(g, x, y, 1, 0);
+        o.m = o.mmax * 0.75 * scale;
+        this.updateR(o);
+        W.coreReserve = Math.max(0, W.coreReserve - o.m);
+        this.updateR(o);
+        const s = tax.classify(g, -1);
+        if (s) o.sp = s.id; else o.sp = tax.found(g, -1).id;
+        tax.born(o.sp, g);
+        Z.push(o);
+        this.fxPush(3, o.x, o.y, 0);
+      }
+    }
+
+    /* ---------- 动物 ---------- */
+    tickAnimals(dt, hz, ha) {
+      const Z = this.animals, n = Z.length, W = this.W, P = this.P, rng = this.rng;
+      const u = W.u, v = W.v, N = W.N, h = W.h, R = W.R;
+      const lim = R - 1.6 * h, lim2 = lim * lim, hi = N - 1.001;
+      const sq = Math.sqrt(dt);
+      for (let k = 0; k < n; k++) {
+        const b = Z[k];
+        if (!b.alive) continue;
+        const t = b;
+        b.age += dt; b.repCd -= dt; b.conjCd -= dt; b.biteCd -= dt; b.burst -= dt; b.senseT -= dt;
+        if (b.senseT <= 0) { b.senseT += P.senseEvery; this.sense(b, hz, ha); }
+
+        // —— 行为：游走 + 逃跑 + 觅食 + 光偏好 + 避壁，合成一个期望方向
+        b.wander += rng.gauss() * 1.4 * sq;
+        let dx = Math.cos(b.wander) * 0.35, dy = Math.sin(b.wander) * 0.35;
+        const hungry = b.m < t.mmax * 0.96;
+        let sp = t.vmax * (hungry ? (b.m < t.mmax * 0.28 ? 0.3 : 0.5) : 0.32);     // 濒临饿死时放慢巡航，省下维持成本
+        let fleeing = false;
+        const th = b.threat;
+        if (th && th.alive) {
+          const ex = b.x - th.x, ey = b.y - th.y, d = Math.sqrt(ex * ex + ey * ey) || 1;
+          // 逃命与追捕的冲刺倍率相同（1.10）：追不追得上取决于双方的速度基因、装甲与捕捉成功率，而不是写死的谁快
+          if (d < Math.max(t.rs * 0.85, t.rsPrey * 0.58)) {
+            fleeing = true; dx += (ex / d) * 3; dy += (ey / d) * 3; sp = t.vmax * 1.10; b.burst = 0.6;
+            const wd = Math.sqrt(b.x * b.x + b.y * b.y) || 1;       // 同时奔向最近的壁面：贴壁地带是猎手的视线死角
+            dx += (b.x / wd) * 1.2; dy += (b.y / wd) * 1.2;
+          }
+          else b.threat = null;
+        }
+        if (!fleeing) {
+          if (b.burst > 0) sp = Math.max(sp, t.vmax * 0.9);
+          if (b.chemD && b.chemD.x !== 0) { dx += b.chemD.x * 0.8; dy += b.chemD.y * 0.8; }     // 顺着藻类密度梯度游向藻丛
+          const tg = b.tgt;
+          if (tg) {
+            if (b.tgtType === 3) { dx += tg.x * 1.2; dy += tg.y * 1.2; }
+            else if (tg.alive) {
+              const ex = tg.x - b.x, ey = tg.y - b.y, d = Math.sqrt(ex * ex + ey * ey) || 1;
+              const w = b.tgtType === 2 ? 1.5 : 1.15;
+              dx += (ex / d) * w; dy += (ey / d) * w;
+              if (b.tgtType === 2 ? d < t.rsPrey * 0.9 : d < t.rs * 0.6) sp = Math.max(sp, t.vmax * (b.tgtType === 2 ? 1.10 : 0.7));
+            } else b.tgt = null;
+          }
+        }
+        const c0 = b.c;
+        if (c0 >= 0) {
+          const I = W.irrW[c0] + W.irrC[c0];
+          const wL = fleeing ? 0.12 : b.tgt ? 0.3 : 0.8;
+          if (I > t.ipref * 1.6) dy -= wL; else if (I < t.ipref * 0.5 && t.ipref > 0.01) dy += wL;
+        }
+        const dd = Math.sqrt(b.x * b.x + b.y * b.y), eg = R - dd, avoid = 5 + 1.5 * b.rNow;
+        if (eg < avoid) { const q = ((avoid - eg) / avoid) * 2.5 / (dd || 1); dx -= b.x * q; dy -= b.y * q; }
+        // —— 转向（有最大角速度，所以路径是弧线而非折线）
+        const dl = Math.sqrt(dx * dx + dy * dy) || 1;
+        let diff = Math.atan2(dy / dl, dx / dl) - b.ang;
+        diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+        const turn = t.turn * dt * (fleeing ? 1.6 : 1);
+        b.ang += diff > turn ? turn : diff < -turn ? -turn : diff;
+
+        // —— 位移：自泳 + 被水流裹挟（越小越随波逐流）
+        let gx = b.x / h + N * 0.5 - 0.5, gy = b.y / h + N * 0.5 - 0.5;
+        gx = gx < 0 ? 0 : gx > hi ? hi : gx; gy = gy < 0 ? 0 : gy > hi ? hi : gy;
+        const fu = bilin(u, gx, gy, N), fv = bilin(v, gx, gy, N);
+        const adv = t.adv, selfV = sp * (1 - adv);
+        const kk = dt / P.turbTau, ss = P.turbSig * sq * adv;
+        b.wx += -b.wx * kk + ss * rng.gf(); b.wy += -b.wy * kk + ss * rng.gf();
+        const vx = fu * adv + Math.cos(b.ang) * selfV + b.wx, vy = fv * adv + Math.sin(b.ang) * selfV + b.wy;
+        b.px = b.x; b.py = b.y;
+        b.x += vx * dt; b.y += vy * dt;
+        const d2 = b.x * b.x + b.y * b.y;
+        if (d2 > lim2) { const q = lim / Math.sqrt(d2); b.x *= q; b.y *= q; }
+        b.vx = vx; b.vy = vy;
+        const c = W.cellOf(b.x, b.y); if (c >= 0) b.c = c;
+        const cc = b.c;
+        if (cc < 0) continue;
+        b.ed = R - Math.sqrt(b.x * b.x + b.y * b.y);
+
+        if (b.biteCd <= 0 && b.tgt) this.tryEat(b, cc);
+
+        // —— 代谢：维持消耗随质量呈 3/4 次幂（异速生长），游动另计；消耗掉的物质以溶解态排出
+        const resp = dt * (P.kr * Math.pow(b.m, 0.75) * t.maint * tempF(W.T[cc]) + P.ks * sp * sp * t.dragF);
+        b.m -= resp; W.nut[cc] += resp;
+        if (b.feces > 0.12) { W.det[cc] += b.feces; b.feces = 0; }
+        if (b.m < t.mmax * 0.095) { this.deaths.zooStarve++; this.killAnimal(b, 0); continue; }
+        this.updateR(b);
+        if (b.age > t.life && rng.next() < dt * 0.02 * (b.age - t.life)) { this.deaths.zooAge++; this.killAnimal(b, 2); continue; }
+        if (b.repCd <= 0 && b.age > t.mat && b.m > t.mmax * 0.88) this.reproduce(b);
+      }
+    }
+
+    /* 感知：每 0.1 秒一次。找威胁、猎物、接合对象、食物 */
+    sense(b, hz, ha) {
+      const t = b, rs = t.rs, rs2 = rs * rs, Z = this.animals, A = this.algae, W = this.W;
+      let th = null, thD = 0, mate = null, mateD = 1e9, prey = null, preyS = 0;
+      const rNow = b.rNow, wPrey = t.wPrey, gapeHi = rNow * 1.2, gapeLo = rNow * 0.4;
+      // 靠视觉捕猎：昏暗处（深水、夜间）探测半径大幅收缩，猎物因此在暗处获得避难所
+      const I0 = b.c >= 0 ? W.irrW[b.c] + W.irrC[b.c] : 0;
+      const rsP = t.rsPrey * (0.28 + 0.72 * Math.min(1, I0 * 2.2));
+      const rs2P = rsP * rsP;
+      thD = Math.max(rs2 * 0.72, rs2P * 0.34);
+      hz.box(b.x, b.y, rsP);
+      const dim = hz.dim, head = hz.head, next = hz.next, cnt = hz.cnt;
+      for (let j = hz.j0; j <= hz.j1; j++) for (let i = hz.i0; i <= hz.i1; i++) {
+        const cellC = cnt[j * dim + i];
+        for (let k = head[j * dim + i]; k >= 0; k = next[k]) {
+          const o = Z[k]; if (o === b || !o.alive) continue;
+          const ex = o.x - b.x, ey = o.y - b.y, d2 = ex * ex + ey * ey;
+          if (d2 > rs2P) continue;
+          const or = o.rNow;
+          if (or * PREY_RATIO > rNow) { if (o.sp !== b.sp && o.wPrey > 0.15 && d2 < thD) { thD = d2; th = o; } }
+          else if (wPrey > 0.02 && rNow * PREY_RATIO > or) {
+            if (o.sp === b.sp) continue;                               // 不捕食同种
+            // 壁面掩体：贴壁的猎物藏进了石缝，猎手看不见；但一个格子最多完全藏住 REF_CAP 只——挤成一团就会重新暴露
+            if (o.ed < this.P.refugeR) {
+              const ov = cellC - REF_CAP; if (ov <= 0) continue;
+              const vf = ov * REF_LEAK; if (vf < 1 && d2 > rs2P * vf * vf) continue;
+            }
+            const d = Math.sqrt(d2), s = wPrey * 1.3 * Math.sqrt(or / (rNow * PREY_RATIO)) / (1 + d / 20);   // 更大的猎物更划算
+            if (s > preyS) { preyS = s; prey = o; }
+          }
+          if (o.sp === b.sp && o.age > o.mat && d2 < mateD) { mateD = d2; mate = o; }
+        }
+      }
+      b.threat = th;
+      // 接合生殖：与同种成体相遇时互换一部分基因（只发生在基因相近的个体之间，因此物种保持内聚）
+      if (mate && b.conjCd <= 0 && mate.conjCd <= 0 && b.age > t.mat && mateD < Math.pow(rNow + mate.rNow + 1.5, 2)) this.conjugate(b, mate);
+      const hungry = b.m < t.mmax * 0.96;
+      if (!hungry) { b.tgt = null; b.tgtType = 0; if (b.chemD) { b.chemD.x = 0; b.chemD.y = 0; } return; }
+      // 趋化：草食/杂食者顺藻类密度梯度，肉食者顺猎物密度梯度
+      if (t.wPrey > 0.3) this.chem(b, this.zD); else if (t.wAlg > 0.02 && !(prey && preyS > 0.3)) this.chem(b, this.agD);
+      let best = prey, bs = prey ? preyS : 0, type = prey ? 2 : 0;
+      if (t.wAlg > 0.02) {
+        ha.box(b.x, b.y, rs);
+        const dimA = ha.dim, headA = ha.head, nextA = ha.next;
+        for (let j = ha.j0; j <= ha.j1; j++) for (let i = ha.i0; i <= ha.i1; i++) {
+          for (let k = headA[j * dimA + i]; k >= 0; k = nextA[k]) {
+            const a = A[k]; if (!a.alive || a.att) continue;
+            if (a.r > gapeHi) continue;
+            const ex = a.x - b.x, ey = a.y - b.y, d2 = ex * ex + ey * ey;
+            if (d2 > rs2) continue;
+            const q = a.r / gapeLo;
+            const eff = q > 1 ? 1 : q < 0.4 ? 0.12 : 0.12 + 0.88 * (q - 0.4) / 0.6;
+            // 按"单位时间能吃到多少"排序：大一点的细胞每口更划算，但受口径与毒性限制
+            const s = (t.wAlg * eff * (1 - 0.5 * a.tox) * Math.sqrt(a.r / 1.2)) / (1 + Math.sqrt(d2) / 12);
+            if (s > bs) { bs = s; best = a; type = 1; }
+          }
+        }
+      }
+      if (t.wDet > 0.02) {
+        // 碎屑与菌席是场量：在感知范围内粗采样网格，取"浓度 ÷ 距离"最高的方向
+        const N = W.N, det = W.det, mat = W.mat, h = W.h;
+        const ci = (b.x / h + N * 0.5) | 0, cj = (b.y / h + N * 0.5) | 0, rad = Math.ceil(rs / h / 3);
+        let bf = 0, bx = 0, by = 0;
+        for (let jj = -rad; jj <= rad; jj++) for (let ii = -rad; ii <= rad; ii++) {
+          const i = ci + ii * 3, j = cj + jj * 3;
+          if (i < 0 || j < 0 || i >= N || j >= N) continue;
+          const c = j * N + i; if (!W.mask[c]) continue;
+          const f = det[c] * 0.7 + mat[c] * 1.2;
+          if (f < 0.25) continue;
+          const ex = W.cx[c] - b.x, ey = W.cy[c] - b.y, d = Math.sqrt(ex * ex + ey * ey) || 1;
+          if (d > rs) continue;
+          const s = f / (1 + d / 14);
+          if (s > bf) { bf = s; bx = ex / d; by = ey / d; }
+        }
+        if (bf > 0) { const s = t.wDet * Math.min(1.2, bf) * 0.5; if (s > bs) { bs = s; type = 3; if (!b.detDir) b.detDir = { x: 0, y: 0 }; b.detDir.x = bx; b.detDir.y = by; best = b.detDir; } }
+      }
+      b.tgt = best; b.tgtType = type;
+    }
+
+    /* 进食：接触 + 口径限制 + （对活猎物）捕捉成功率 */
+    tryEat(b, c) {
+      const tg = b.tgt, tt = b.tgtType, t = b, W = this.W, P = this.P, rng = this.rng;
+      if (tt === 1) {
+        if (!tg.alive) { b.tgt = null; return; }
+        const ex = tg.x - b.x, ey = tg.y - b.y, rr = b.rNow * 0.55 + tg.r;
+        if (ex * ex + ey * ey > rr * rr) return;
+        const q = tg.r / (b.rNow * 0.4);
+        const eff = (q > 1 ? 1 : q < 0.4 ? 0.12 : 0.12 + 0.88 * (q - 0.4) / 0.6) * Math.sqrt(t.wAlg);
+        if (rng.next() > eff) { b.biteCd = 0.15; return; }      // 太小或口器不专于滤食，从口器间漏掉
+        const food = tg.halfM * (1 + tg.res);
+        this.gain(b, c, food, P.assimAlg * Math.pow(t.wAlg, 0.75) * (1 - 0.5 * tg.tox));      // 偏肉食个体消化藻类的效率随 wAlg 衰减；毒素最多减半
+        this.killAlga(tg, 1);
+        // 处理时间与「细胞大小 ÷ 滤食者体型」成正比：小嘴吃小藻不亏，大嘴啃小藻才是浪费
+        b.biteCd = P.handleAlg * Math.min(3.2, Math.max(0.2, tg.r / b.rNow / 0.47)); b.tgt = null;
+        this.fxPush(5, tg.x, tg.y, 0);
+      } else if (tt === 2) {
+        if (!tg.alive) { b.tgt = null; return; }
+        const ex = tg.x - b.x, ey = tg.y - b.y, rr = b.rNow * 0.75 + tg.rNow;
+        if (ex * ex + ey * ey > rr * rr) return;
+        const lightF = 0.5 + 0.5 * Math.min(1, (W.irrW[c] + W.irrC[c]) * 2);        // 靠视觉捕猎，夜里成功率减半
+        let p = 0.48 + 0.25 * (t.vmax / tg.vmax - 1) + 0.3 * (1 - tg.rNow / (b.rNow * PREY_RATIO)) - 0.55 * tg.armor;
+        const tf = (tg.rNow / b.rNow) / 0.3;                        // 相对自己太小的猎物会从口边溜走
+        p = clamp(p, 0.05, 0.92) * (0.25 + 0.75 * t.wPrey) * lightF * (tf > 1 ? 1 : tf < 0.12 ? 0.12 : tf);
+        if (rng.next() < p) {
+          const meal = Math.min(tg.m, t.mmax * 0.65);
+          this.gain(b, c, meal, P.assimMeat * (0.35 + 0.65 * t.wPrey));
+          tg.m -= meal;
+          this.deaths.zooPred++;
+          this.killAnimal(tg, 1);
+          b.biteCd = 5 + 6 * (meal / t.mmax); b.tgt = null;      // 消化：吃饱一口要歇 5–11 秒，捕食狂潮由此放缓
+          this.fxPush(5, tg.x, tg.y, 1);
+        } else { tg.burst = 1.0; tg.threat = b; b.biteCd = 0.7; }
+      } else if (tt === 3) {
+        const capD = 0.8 * t.wDet, tdet = Math.min(W.det[c] * 0.35, 0.75 * capD), tmat = Math.min(W.mat[c] * 0.3, capD);
+        if (tdet + tmat < 0.03) { b.tgt = null; b.biteCd = 0.3; return; }
+        W.det[c] -= tdet; W.mat[c] -= tmat;
+        this.gain(b, c, tdet, P.assimDet); this.gain(b, c, tmat, P.assimMat);
+        b.biteCd = 0.5;
+      }
+    }
+
+    /* 同化：食物质量 × 同化效率 → 身体；未同化部分一部分成粪粒（碎屑），一部分溶出 */
+    gain(b, c, food, assim) {
+      const g = food * assim, room = b.mmax * 1.03 - b.m;
+      const grow = room > 0 ? Math.min(room, g) : 0;
+      b.m += grow;
+      this.W.nut[c] += (g - grow) + food * (1 - assim) * 0.15;
+      b.feces += food * (1 - assim) * 0.85;
+    }
+
+    conjugate(a, b) {
+      const rng = this.rng, ga = a.g, gb = b.g, L = ga.length, na = new Float32Array(L), nb = new Float32Array(L);
+      for (let i = 0; i < L; i++) { if (rng.next() < 0.5) { na[i] = gb[i]; nb[i] = ga[i]; } else { na[i] = ga[i]; nb[i] = gb[i]; } }
+      this.setTraits(a, na); this.setTraits(b, nb);
+      a.conjCd = b.conjCd = this.P.conjCd;
+      a.tgt = b.tgt = null; a.threat = b.threat = null;
+      this.reclassify(a); this.reclassify(b);
+    }
+    reclassify(b) {
+      const tax = this.taxZ, s = tax.classify(b.g, b.sp);
+      const id = s ? s.id : tax.found(b.g, b.sp).id;
+      if (id !== b.sp) { tax.died(b.sp); b.sp = id; tax.born(id, b.g); }
+    }
+
+    reproduce(b) {
+      const t = b, P = this.P, rng = this.rng, Z = this.animals, tax = this.taxZ;
+      const inv = t.invest * t.mmax;
+      // 一窝的规模由基因决定，但至少要给母亲留下 45% 的身体
+      let nK = t.nKids;
+      const fit = Math.floor((b.m - t.mmax * 0.45) / inv);
+      if (fit < nK) nK = fit;
+      if (nK < 1) { b.repCd = 3; return; }
+      let born = 0;
+      for (let i = 0; i < nK; i++) {
+        if (Z.length + this.eggs.length >= P.maxAnimals) break;      // 种群触顶：这一窝少生几只
+        born++;
+        const g = G.mutate(rng, b.g, this.rad, P.mutZ);
+        const ang = rng.range(0, TAU), rr = b.rNow + 0.8;
+        const x = b.x + Math.cos(ang) * rr, y = b.y + Math.sin(ang) * rr;
+        const s = tax.classify(g, b.sp);
+        const sp = s ? s.id : tax.found(g, b.sp).id;
+        tax.born(sp, g);
+        b.kids++;
+        if (rng.next() < P.eggP) {
+          // 休眠卵：沉入海底，等食物重现（或超时）才孵化——既是时间上的避难所，也是基因的时间胶囊
+          const e = { x, y, g, m: inv * 0.85, sp, age: 0, dorm: P.eggMin + rng.range(0, 120), gen: b.gen + 1, c: -1 };
+          this.W.clampPos(e); e.c = this.W.cellOf(e.x, e.y);
+          if (e.c >= 0) this.W.nut[e.c] += inv * 0.15;
+          this.eggs.push(e);
+        } else {
+          const o = this.makeAnimal(g, x, y, b.gen + 1, inv * 0.85);
+          o.sp = sp; o.parent = b.id;
+          if (o.c >= 0) this.W.nut[o.c] += inv * 0.15;      // 出生损耗回到水体
+          Z.push(o);
+          this.fxPush(3, x, y, 0);
+        }
+      }
+      b.m -= born * inv;                                               // 只为真正生下的孩子付账
+      b.repCd = t.repT;
+      this.updateR(b);
+    }
+
+    killAlga(a, cause) {
+      if (!a.alive) return;
+      if (a.att) this.detach(a);
+      a.alive = false;
+      const c = a.c, mass = a.halfM * (1 + a.res);
+      if (cause !== 1 && c >= 0) { this.W.det[c] += mass * 0.85; this.W.nut[c] += mass * 0.15; }   // 被食：质量已进捕食者体内
+      this.taxA.died(a.sp);
+      if (this.selRef === a) { this.selDead = true; this.selCause = cause; }
+      if (cause === 0) { this.deaths.algE++; this.fxPush(2, a.x, a.y, 0); } else this.deaths.algGrazed++;
+    }
+    killAnimal(b, cause) {
+      if (!b.alive) return;
+      b.alive = false;
+      const c = b.c, W = this.W, left = b.m * 0.85 + (c >= 0 ? 0 : b.feces);   // 不在水里的个体：肠内容物随尸体沉下去
+      if (c >= 0) W.nut[c] += b.m * 0.15;
+      b.m = 0;
+      if (left > 0.3 && this.carcasses.length < 600) {
+        const o = { x: b.x, y: b.y, px: b.x, py: b.y, m: left, spd: 2.5 + b.rNow * 0.4, age: 0, col: b.col, r: b.rNow, fu: 0, fv: 0 };
+        W.clampPos(o);
+        this.carcasses.push(o);
+      } else if (c >= 0) W.det[c] += left;
+      if (b.feces > 0 && c >= 0) W.det[c] += b.feces; b.feces = 0;
+      this.taxZ.died(b.sp);
+      this.fxPush(4, b.x, b.y, cause === 1 ? 1 : 0);
+      if (this.selRef === b) { this.selDead = true; this.selCause = cause; }
+    }
+
+    /* ---------- 藻类 ---------- */
+    tickAlgae(dt) {
+      const W = this.W, nut = W.nut, irrW = W.irrW, irrC = W.irrC, T = W.T, u = W.u, v = W.v;
+      const N = W.N, h = W.h, R = W.R, P = this.P, rng = this.rng;
+      const A = this.algae, n = A.length, cap = P.maxAlgae, nut3 = W.nut3;
+      const lim = R - 1.6 * h, lim2 = lim * lim, hi = N - 1.001, off = N * 0.5 - 0.5, sq = Math.sqrt(dt);
+      attachLim2 = (R - 3.6) * (R - 3.6);
+      const tax = this.taxA, rad = this.rad;
+      for (let k = 0; k < n; k++) {
+        const a = A[k];
+        if (!a.alive) continue;
+        const t = a;
+        a.age += dt;
+        let c = a.c;
+        // —— 光：两个波段的辐照度 × 自身色素吸收
+        const E = (irrW[c] * t.aw + irrC[c] * t.ac) * (P.sym ? 1 : t.sM);
+        const tf = tempF(T[c]);
+        // —— 垂直迁移完全由内部状态决定：
+        //    能量储备越多，光合产物压舱越重 → 下沉越快（离开强光层，去深处取养分）；
+        //    缺光且不缺养分时向上游（趋光）；缺养分时不上游，任其下沉去找养分。
+        let vy = t.rise - t.sink * (0.4 + 0.9 * a.en), cost = 0;
+        if (a.att) {
+          // 附着：固定不动；随机脱落回水体
+          if (rng.next() < P.detachP * dt) this.detach(a);
+        } else if (t.swim > 0 && E < 0.5 && E > 0.015 && a.res > 0.3 && a.en > 0.15) {
+          // 有微光才知道往哪游；全黑处（被同类遮住或深夜）停止上泳、任其下沉，避免在死水角里堆成暗垫
+          const q = t.swim * (0.5 - E) * 3.333 * Math.min(1, (a.en - 0.15) / 0.25);
+          vy += q; cost = q * q * P.swimK;
+        }
+        if (a.att) {
+          a.px = a.x; a.py = a.y;
+        } else {
+          // 亚网格湍流（Ornstein-Uhlenbeck 随机游走）
+          const kk = dt / P.turbTau, ss = P.turbSig * sq;
+          a.wx += -a.wx * kk + ss * rng.gf(); a.wy += -a.wy * kk + ss * rng.gf();
+          let gx = a.x / h + off, gy = a.y / h + off;
+          gx = gx < 0 ? 0 : gx > hi ? hi : gx; gy = gy < 0 ? 0 : gy > hi ? hi : gy;
+          const fu = bilin(u, gx, gy, N), fv = bilin(v, gx, gy, N);
+          a.px = a.x; a.py = a.y;
+          a.x += (fu + a.wx) * dt; a.y += (fv + vy + a.wy) * dt;
+          const d2 = a.x * a.x + a.y * a.y;
+          if (d2 > lim2) { const q = lim / Math.sqrt(d2); a.x *= q; a.y *= q; }
+          c = W.cellOf(a.x, a.y);
+        }
+        if (c < 0) { a.x *= 0.98; a.y *= 0.98; c = W.cellOf(a.x, a.y); if (c < 0) continue; }
+        a.c = c;
+        // —— 能量（来自光）与物质（来自溶解养分）是两条独立的账：分裂需要两者都攒够
+        // 暗呼吸约为光下的一半：细胞能否熬过长夜，全看这一项
+        // 对称模式下呼吸按参照细胞计（与集光一样和体型无关）：能量账对任何体型都一样，体型只影响生态关系
+        a.en += dt * (P.pmax * (1 - 0.65 * t.tox) * (E / (E + P.ek)) * tf - P.resp * (P.sym ? P.refM : t.M) * (0.45 + 0.55 * Math.min(1, E * 8)) * (1 + 0.6 * t.up) - cost);
+        let leak = P.leak * t.halfM * dt;
+        if (a.en > 1.5) a.en = 1.5;
+        if (a.res < 1.05) {
+          // 摄取：以 3×3 邻域的平均浓度为依据（细菌级的边界层远小于网格）；
+          // 先取自己所在格，不够再向四邻均分着借——物质只从网格里来
+          const cn = nut3[c];
+          let need = t.vmax * (cn / (cn + t.ks)) * tf * dt, got = 0;
+          if (need > 0) {
+            let q = nut[c] < need ? nut[c] : need; nut[c] -= q; got = q; need -= q;
+            if (need > 1e-12) {
+              q = nut[c - 1] < need * 0.25 ? nut[c - 1] : need * 0.25; nut[c - 1] -= q; got += q;
+              q = nut[c + 1] < need * 0.25 ? nut[c + 1] : need * 0.25; nut[c + 1] -= q; got += q;
+              q = nut[c - N] < need * 0.25 ? nut[c - N] : need * 0.25; nut[c - N] -= q; got += q;
+              q = nut[c + N] < need * 0.25 ? nut[c + N] : need * 0.25; nut[c + N] -= q; got += q;
+            }
+            a.res += got / t.halfM;
+          }
+        }
+        if (leak > a.res * t.halfM) leak = Math.max(0, a.res) * t.halfM;
+        nut[c] += leak; a.res -= leak / t.halfM;
+        if (a.en <= 0 || a.age > P.algLife) { if (a.en <= 0) this.killAlga(a, 0); else { this.deaths.algAge++; this.killAlga(a, 3); } continue; }
+        // —— 靠近受光内壁且壁上有空位时附着
+        if (!a.att && E > 0.08 && W.flags[c] && W.slotCap[c] > W.slotUse[c] && d2Wall(a) > attachLim2 && rng.next() < P.attachP * dt) this.attach(a);
+        // —— 分裂：子代带突变
+        if (a.res >= 1 && a.en >= 1 && A.length < cap) {
+          const mM = t.halfM * (1 + a.res);   // 母体此刻的总质量（结构 + 储备），一分为二
+          a.res = (mM * 0.5 - t.halfM) / t.halfM; a.en = 0.5;
+          const g = G.mutate(rng, a.g, rad, P.mutA);
+          let cx0 = a.x + rng.range(-1.5, 1.5), cy0 = a.y + rng.range(-1.5, 1.5);
+          let wall = false;
+          if (a.att) {
+            // 附生藻分裂：母体留在壁上；子代若在母体旁边找到空位就留下，否则进入水体
+            if (W.slotCap[a.c] > W.slotUse[a.c]) { cx0 = a.x; cy0 = a.y; wall = true; }
+            else { const dd = Math.sqrt(a.x * a.x + a.y * a.y) || 1, q = (dd - 2.2) / dd; cx0 = a.x * q; cy0 = a.y * q; }
+          }
+          const ch = this.makeAlga(g, cx0, cy0, a.gen + 1), share = mM * 0.5;
+          // 子代分得的那一半质量要先撑起它的身体，余下才是储备（体型基因突变后子代可能比母体大，此时储备为负 = 先长后分）
+          if (ch.halfM > share * 8) { ch.alive = false; a.res = (mM - t.halfM) / t.halfM; continue; }   // 体型跳变太大，这点质量撑不起：本次分裂取消
+          ch.res = (share - ch.halfM) / ch.halfM;
+          if (wall) { ch.c = a.c; this.attach(ch); }
+          if (ch.c >= 0) {
+            const s = tax.classify(g, a.sp);
+            ch.sp = s ? s.id : tax.found(g, a.sp).id;
+            tax.born(ch.sp, g);
+            A.push(ch);
+            if (rng.next() < 0.15) this.fxPush(1, ch.x, ch.y, 0);
+          } else { ch.alive = false; if (ch.att) this.detach(ch); a.res = (mM - t.halfM) / t.halfM; }
+        }
+      }
+    }
+
+    /* ---------- 休眠卵 / 尸体 / 营养囊 ---------- */
+    tickEggs(dt) {
+      const E = this.eggs, W = this.W, P = this.P;
+      for (let k = E.length - 1; k >= 0; k--) {
+        const e = E[k];
+        e.age += dt;
+        const dd = Math.sqrt(e.x * e.x + e.y * e.y);
+        if (dd < W.R - 3.2 * W.h) {
+          W.velAt(e); e.x += e.fu * dt; e.y += (e.fv - 3) * dt;
+          W.clampPos(e);
+          const c = W.cellOf(e.x, e.y); if (c >= 0) e.c = c;
+        }
+        const c = e.c;
+        // 孵化信号按卵自身的食性分流：食藻/杂食的卵等这一侧水柱里重新长出藻类（或脚下积了碎屑）；
+        // 肉食的卵等上方重新出现猎物。信号不来就继续等，最长 eggMax 秒——否则会在空荡荡的水底醒来饿死
+        let ready = e.age > P.eggMax;
+        if (!ready && e.age > e.dorm) {
+          const ci = ((e.x + P.R) * 0.04) | 0, colI = ci < 0 ? 0 : ci > 7 ? 7 : ci;
+          if (e.g[2] >= 0.62) {
+            let pz = 0; for (let jj = 0; jj < 8; jj++) pz += this.zD[jj * 8 + colI];
+            ready = pz >= 2.5;
+          } else {
+            let pa = 0; for (let jj = 0; jj < 8; jj++) pa += this.agD[jj * 8 + colI];
+            ready = pa >= 12 || (c >= 0 && W.det[c] > 0.45);
+          }
+        }
+        if (ready) {
+          if (this.animals.length < P.maxAnimals) {
+            const o = this.makeAnimal(e.g, e.x, e.y, e.gen, e.m * 0.95);
+            o.sp = e.sp; this.taxZ.born(o.sp, o.g);
+            if (o.c >= 0) W.nut[o.c] += e.m * 0.05;
+            this.animals.push(o);
+            this.fxPush(3, e.x, e.y, 1);
+          } else if (c >= 0) W.sed[c] += e.m;     // 种群已满：这枚卵的物质归入沉积物，不凭空消失
+          E.splice(k, 1);
+        }
+      }
+      while (E.length > 500) { const e = E.shift(); const c = e.c; if (c >= 0) W.sed[c] += e.m; }
+    }
+    tickCarcasses(dt) {
+      const C = this.carcasses, W = this.W, lim = W.R - 1.6 * W.h;
+      for (let k = C.length - 1; k >= 0; k--) {
+        const o = C[k];
+        o.age += dt;
+        W.velAt(o);
+        o.px = o.x; o.py = o.y;
+        o.x += o.fu * dt; o.y += (o.fv - o.spd) * dt;
+        const dd = Math.sqrt(o.x * o.x + o.y * o.y);
+        if (dd >= lim - 0.4) {
+          const c = W.cellOf(o.x, o.y);
+          if (c >= 0) { W.sed[c] += o.m * 0.9; W.nut[c] += o.m * 0.1; }
+          C.splice(k, 1); continue;
+        }
+        const c = W.cellOf(o.x, o.y);
+        if (c >= 0) { const l = o.m * 0.01 * dt; o.m -= l; W.nut[c] += l; }
+        if (o.m < 0.2) { if (c >= 0) W.nut[c] += o.m; C.splice(k, 1); }     // 消散殆尽的残渣回到水里
+      }
+    }
+    tickPellets(dt) {
+      const L = this.pellets, W = this.W, rng = this.rng;
+      for (let k = L.length - 1; k >= 0; k--) {
+        const o = L[k];
+        o.age += dt;
+        const rel = Math.min(o.left, o.amt * dt / 2.5);
+        o.left -= rel;
+        const ang = rng.range(0, TAU), rr = Math.abs(rng.gauss()) * 5;
+        const c = W.cellOf(o.x + Math.cos(ang) * rr, o.y + Math.sin(ang) * rr);
+        if (c >= 0) W.nut[c] += rel;
+        W.velAt(o); o.x += o.fu * dt; o.y += (o.fv - 1.5) * dt; W.clampPos(o);
+        if (o.left <= 0) L.splice(k, 1);
+      }
+    }
+
+    compact() {
+      const A = this.algae, Z = this.animals;
+      let w = 0;
+      for (let k = 0; k < A.length; k++) { const a = A[k]; if (a.alive) A[w++] = a; }
+      A.length = w;
+      w = 0;
+      for (let k = 0; k < Z.length; k++) { const b = Z[k]; if (b.alive) Z[w++] = b; }
+      Z.length = w;
+    }
+
+    /* ---------- 统计与编年史 ---------- */
+    updateStats() {
+      const W = this.W, A = this.algae, Z = this.animals, P = this.P;
+      let dis = 0, det = 0, sed = 0, mat = 0, sv = 0, topNut = 0, topN = 0, maxV = 0;
+      const inside = W.inside;
+      for (let k = 0; k < inside.length; k++) {
+        const c = inside[k];
+        dis += W.nut[c]; det += W.det[c]; sed += W.sed[c]; mat += W.mat[c];
+        const sp = Math.sqrt(W.u[c] * W.u[c] + W.v[c] * W.v[c]);
+        sv += sp; if (sp > maxV) maxV = sp;
+        if (W.cy[c] > 60) { topNut += W.nut[c]; topN++; }
+      }
+      let alg = 0, ani = 0, hunters = 0, herb = 0, omni = 0, eggM = 0, carM = 0, pel = 0, fec = 0, aY = 0, aEn = 0, nAtt = 0;
+      const gA = new Float32Array(6), gZ = new Float32Array(8);
+      for (let k = 0; k < A.length; k++) { const a = A[k]; alg += a.halfM * (1 + a.res); aY += a.y; aEn += a.en; if (a.att) nAtt++; for (let i = 0; i < 6; i++) gA[i] += a.g[i]; }
+      for (let k = 0; k < Z.length; k++) {
+        const b = Z[k]; ani += b.m; fec += b.feces;
+        const d = b.diet; if (d < 0.38) herb++; else if (d < 0.62) omni++; else hunters++;
+        for (let i = 0; i < 8; i++) gZ[i] += b.g[i];
+      }
+      for (let k = 0; k < this.eggs.length; k++) eggM += this.eggs[k].m;
+      for (let k = 0; k < this.carcasses.length; k++) carM += this.carcasses[k].m;
+      for (let k = 0; k < this.pellets.length; k++) pel += this.pellets[k].left;
+      if (A.length) for (let i = 0; i < 6; i++) gA[i] /= A.length;
+      if (Z.length) for (let i = 0; i < 8; i++) gZ[i] /= Z.length;
+      const total = dis + det + sed + mat + alg + ani + eggM + carM + pel + fec + W.coreReserve;   // 肠道里待排的粪粒也是物质
+      this.stats = {
+        t: this.time, day: this.day(), sun: W.sun, dis, det, sed, mat, alg, ani, egg: eggM, core: W.coreReserve, total,
+        nA: A.length, nZ: Z.length, hunters, herb, omni, nEggs: this.eggs.length, car: carM, pel,
+        meanV: sv / inside.length, maxV, topNut: topNut / topN, spA: this.taxA.live.length, spZ: this.taxZ.live.length,
+        gA, gZ, stage: this.stage, nAtt, aY: A.length ? aY / A.length : 0, aEn: A.length ? aEn / A.length : 0,
+      };
+      // 历史曲线：每模拟秒采样一次，保留最近 12 分钟（6 昼夜）
+      if (this.time - this.histT >= 1) {
+        this.histT = this.time;
+        const H = this.hist;
+        H.t.push(this.time); H.alg.push(A.length); H.ani.push(Z.length); H.hun.push(hunters); H.nut.push(dis); H.dis.push(dis); H.att.push(nAtt); H.egg.push(this.eggs.length);
+        if (H.t.length > 720) for (const k in H) H[k].shift();
+      }
+      this.detect();
+    }
+
+    detect() {
+      const s = this.stats, F = this.flags;
+      if (!F.bloom && s.nA > 2800) { F.bloom = true; this.log('eco', `水华：藻类数量突破 ${s.nA}，透光层被染成一片浓彩。`); }
+      if (F.bloom && s.nA < 1600) F.bloom = false;
+      this.zMax = Math.max(this.zMax * 0.995, s.nZ);
+      if (!F.crash && this.zMax > 50 && s.nZ < this.zMax * 0.25) { F.crash = true; this.log('eco', `动物种群崩塌：个体数从约 ${Math.round(this.zMax)} 跌至 ${s.nZ}。`); }
+      if (F.crash && s.nZ > this.zMax * 0.6) F.crash = false;
+      if (!F.still && s.meanV < 1.0 && this.time > 120) { F.still = true; this.log('phys', '水体趋于停滞：温暖的表层封住了深处的水，养分难以涌上来。'); }
+      if (F.still && s.meanV > 2.2) { F.still = false; this.log('phys', '对流恢复了，深处富含养分的水重新涌向透光层。'); }
+      if (!F.poor && s.topNut < 0.06 && s.nA > 200 && this.time > 150) { F.poor = true; this.log('phys', '透光层的溶解养分被吸取消耗殆尽，藻类的生长开始受制于养分的补给速度。'); }
+      if (F.poor && s.topNut > 0.16) F.poor = false;
+    }
+
+    /* ---------- 物种事件 ---------- */
+    describe(s) {
+      const m = s.mean;
+      if (s.dom === 0) {
+        const a = [];
+        a.push(m[0] < 0.3 ? '微型' : m[0] < 0.65 ? '中型' : '大型');
+        a.push(m[2] > 0.6 ? '上浮' : m[2] < 0.25 ? '易沉' : '悬浮');
+        if (m[3] > 0.5) a.push('可游动');
+        if (m[4] > 0.45) a.push('产毒');
+        a.push(m[5] > 0.6 ? '贪食' : '亲和摄取');
+        return '（' + a.join(' · ') + '）';
+      }
+      const a = [];
+      a.push(m[0] < 0.3 ? '微型' : m[0] < 0.65 ? '中型' : '大型');
+      a.push(m[2] < 0.38 ? '食藻' : m[2] < 0.62 ? '杂食' : '捕食');
+      a.push(m[1] > 0.6 ? '疾行' : m[1] < 0.3 ? '迟缓' : '敏捷');
+      if (m[5] > 0.5) a.push('带刺');
+      a.push(m[6] < 0.3 ? '深居' : m[6] > 0.65 ? '喜光' : '表中层');
+      return '（' + a.join(' · ') + '）';
+    }
+    onSpeciesEstablished(s) {
+      const tax = s.dom === 0 ? this.taxA : this.taxZ;
+      const par = s.parent >= 0 ? tax.all[s.parent] : null;
+      let text = par ? `新物种「${s.name}」从「${par.name}」分化而出。` : `「${s.name}」在方舟中站稳了脚跟。`;
+      text += this.describe(s);
+      this.log('species', text);
+      if (s.dom === 1 && !this.flags.firstHunter && s.mean[2] > 0.7 && this.stage === 3) {
+        this.flags.firstHunter = true;
+        this.log('evo', `演化出新的捕食者谱系「${s.name}」。`);
+      }
+    }
+    onSpeciesExtinct(s) { this.log('species', `「${s.name}」灭绝。它的谱系在方舟中延续了 ${Math.round(s.died - s.born)} 秒。`); }
+    onSpeciesRevived(s) { this.log('evo', `「${s.name}」从休眠卵中苏醒——一个被认为已经消失的谱系重新出现。`); }
+
+    /* ---------- 对外交互接口 ---------- */
+    setSun(x) { this.W.sunI = x; }
+    setCore(x) { this.W.coreI = x; }
+    setRadiation(x) { this.rad = x; }
+    stir(x, y, vx, vy) { this.W.stir(x, y, clamp(vx, -120, 120), clamp(vy, -120, 120), 22); }
+    feed(x, y, amt = 40) {
+      const W = this.W;
+      if (W.coreReserve < amt) return false;
+      W.coreReserve -= amt;
+      const o = { x, y, amt, left: amt, age: 0, fu: 0, fv: 0 };
+      W.clampPos(o);
+      this.pellets.push(o);
+      this.fxPush(6, o.x, o.y, 0);
+      return true;
+    }
+    pick(x, y, r) {
+      let best = null, bs = 1, kind = 0;
+      let r2 = r * r;
+      const Z = this.animals;
+      // 按「距离 ÷ 可点半径」打分取最小：大个体好点一些，但不会盖过一次正中靶心的点击
+      for (let k = 0; k < Z.length; k++) {
+        const b = Z[k]; if (!b.alive) continue;
+        const dx = b.x - x, dy = b.y - y, rr = Math.max(r, b.rNow * 1.4), s = (dx * dx + dy * dy) / (rr * rr);
+        if (s < bs) { bs = s; best = b; kind = 1; }
+      }
+      if (best) return { kind, obj: best };
+      const A = this.algae;
+      for (let k = 0; k < A.length; k++) {
+        const a = A[k]; if (!a.alive) continue;
+        const dx = a.x - x, dy = a.y - y, d2 = dx * dx + dy * dy;
+        if (d2 < r2) { r2 = d2; best = a; kind = 2; }
+      }
+      return best ? { kind, obj: best } : null;
+    }
+    select(kind, obj) { this.selKind = kind; this.selRef = obj; this.selDead = false; this.selCause = -1; }
+    /* 取水样：某点的局部环境读数 */
+    sample(x, y) {
+      const W = this.W, c = W.cellOf(x, y);
+      if (c < 0) return null;
+      const o = { x, y }; W.velAt(o);
+      return { x, y, T: W.T[c], light: W.irrW[c] + W.irrC[c], nut: W.nut[c], det: W.det[c], mat: W.mat[c], sed: W.sed[c], u: o.fu, v: o.fv, speed: Math.sqrt(o.fu * o.fu + o.fv * o.fv), depth: (W.R - y) / (2 * W.R) };
+    }
+  }
+  G.Engine = Engine;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 生命方舟 · Genesis — 渲染基础：WebGL 辅助与全部着色器（原生 WebGL2，零依赖） */
+(function (root) {
+  'use strict';
+  const G = root.Genesis = root.Genesis || {};
+
+  /* ---------- GL 辅助 ---------- */
+  function compile(gl, type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error('着色器编译失败: ' + gl.getShaderInfoLog(sh) + '\n' + src.slice(0, 300));
+    return sh;
+  }
+  function program(gl, vsSrc, fsSrc) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, vsSrc));
+    gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, fsSrc));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('着色器链接失败: ' + gl.getProgramInfoLog(p));
+    const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); u[info.name.replace(/\[0\]$/, '')] = gl.getUniformLocation(p, info.name); }
+    return { p, u };
+  }
+  function texture(gl, w, h, internal, format, type, filter, data) {
+    const t = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internal, w, h, 0, format, type, data || null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return t;
+  }
+  function fbo(gl, tex) {
+    const f = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return f;
+  }
+  G.gl = { compile, program, texture, fbo };
+
+  /* ---------- 着色器 ----------
+   * 颜色约定：管线在线性 HDR 空间里合成，最后经 ACES 与 2.2 伽马输出。
+   * 所以下面一律按"想让人看到的明暗"来写颜色，再用 PC() / PCV() 换算到线性空间
+   * （4.67 ≈ 1/ACES 脚趾段斜率，让暗部与中间调的观感与写下的数值一致，亮部自然滚降）。
+   * 注意：带强度的叠加项要先在观感空间里乘好强度再换算——PCV(颜色 * 强度)，而不是 PC(颜色) * 强度。
+   */
+  const HEAD = '#version 300 es\nprecision highp float;\n';
+  const PC = '#define PC(r,g,b) (pow(vec3(r,g,b), vec3(2.2)) * 4.67)\n#define PCV(v) (pow(v, vec3(2.2)) * 4.67)\n';
+  // 世界坐标 → 裁剪坐标：uCam = (camX, camY, 2*s/W, 2*s/H)；camX/camY 已含让世界原点落在可用区域中心的平移
+  const CAM = 'uniform vec4 uCam;\nvec2 clip(vec2 w) { return vec2((w.x - uCam.x) * uCam.z, (w.y - uCam.y) * uCam.w); }\n';
+  const QUAD_VS = HEAD + 'out vec2 vUv;\nvoid main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); vUv = p; gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }\n';
+  const NOISE = 'float h21(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }\n' +
+    'float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);\n  return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }\n';
+
+  // —— 背景：星海 + 灯星 + 水滴的微光 ——
+  const BG_FS = HEAD + PC + `
+  in vec2 vUv; out vec4 o;
+  uniform vec2 uRes; uniform float uTime, uSun, uSunI, uGen, uDpr; uniform vec3 uSunPos; uniform vec3 uDrop;
+  ${NOISE}
+  void main() {
+    vec2 q = gl_FragCoord.xy / uRes.y;
+    vec2 c = vUv - 0.5; c.x *= uRes.x / uRes.y;
+    float cd = length(c);
+    // 深空：中心一点墨蓝，向外更黑
+    vec3 col = mix(PC(0.030, 0.038, 0.070), PC(0.008, 0.009, 0.020), smoothstep(0.08, 0.95, cd));
+    // 极淡的星云
+    float n = vn(q * 2.6 + 4.7) * 0.6 + vn(q * 6.3 + 1.3) * 0.4;
+    col += PCV(vec3(0.16, 0.24, 0.46) * (smoothstep(0.50, 0.94, n) * (1.0 - smoothstep(0.15, 0.95, cd)) * 0.30));
+    // 三层星星：角大小不随分辨率变
+    for (int k = 0; k < 3; k++) {
+      float fk = float(k);
+      float sc = 150.0 + fk * 110.0;
+      vec2 sp = q * sc + vec2(fk * 13.7, fk * 5.3);
+      vec2 id = floor(sp); vec2 f = fract(sp) - 0.5;
+      float h = h21(id + fk * 17.0);
+      float thr = 0.984 + fk * 0.005;
+      if (h > thr) {
+        float dcss = length(f) * uRes.y / sc / uDpr;
+        float tw = 0.55 + 0.45 * sin(uTime * (0.5 + h * 3.0) + h * 80.0);
+        float bright = (h - thr) / (1.0 - thr);
+        vec3 st = mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.90, 0.78), h21(id + 2.3));
+        col += PCV(st * (exp(-dcss * dcss * 1.6) * (0.05 + 0.30 * bright) * tw));
+      }
+    }
+    // 水滴的微光：像一盏悬着的灯
+    float dd = length(gl_FragCoord.xy - uDrop.xy) / max(uDrop.z, 1.0);
+    col += PCV(vec3(0.30, 0.80, 0.82) * (exp(-max(0.0, dd - 0.92) * 5.5) * (0.05 + 0.07 * uSun) * uGen));
+    // 灯星：方舟的恒星，亮度随昼夜
+    float sd = length(gl_FragCoord.xy - uSunPos.xy) / uRes.y;
+    float amt = uSun * uSunI;
+    float glow = exp(-sd * 40.0) * 0.92 + exp(-sd * 11.0) * 0.30 + exp(-sd * 3.0) * 0.06;
+    col += PCV(vec3(1.0, 0.95, 0.86) * glow * (0.07 + 0.93 * amt) * (0.35 + 0.65 * uGen));
+    o = vec4(col, 1.0);
+  }`;
+
+  // —— 水滴内部：把模拟的场画出来 ——
+  const DROP_VS = HEAD + CAM + 'layout(location=0) in vec2 aP; out vec2 vP;\nvoid main() { vP = aP; gl_Position = vec4(clip(aP), 0.0, 1.0); }\n';
+  const DROP_FS = HEAD + PC + `
+  in vec2 vP; out vec4 o;
+  uniform sampler2D uField, uFlow, uSed;
+  uniform float uR, uTime, uSun, uSunI, uCoreI, uGen; uniform vec2 uCore; uniform vec3 uStir;
+  ${NOISE}
+  void main() {
+    float d = length(vP);
+    float gen = clamp(uGen, 0.0, 1.0);
+    float genE = 1.0 - pow(1.0 - gen, 3.0);
+    float Rout = uR * (0.25 + 0.75 * genE);
+    if (d > Rout + 0.5) discard;
+    vec2 uv = vP / (2.0 * uR) + 0.5;
+    vec4 F = texture(uField, uv);
+    vec4 L = texture(uFlow, uv);
+    float nut = F.r, det = F.g, mat = F.b, T = F.w;
+    float irr = L.r + L.g;
+    float sun = uSun * uSunI;
+    // 受光量就是模拟里的光照场（含藻类自遮蔽）。
+    // 底色用「同一深处的平均受光」：采样点朝太阳方向（左上）回溯，越深回溯越远、横向越散，
+    // 这样水色平滑而没有网格条纹；光柱是真实受光相对这个平均的对数偏差——冠层空隙下漏下来的光
+    float dep = clamp(0.5 - uv.y, 0.0, 1.0);
+    vec2 sp = uv + vec2(-0.30, 0.95) * dep * 0.05;
+    float br = 0.004 + 0.045 * dep, ia = 0.0;
+    for (int k = -2; k <= 2; k++) { vec2 s = texture(uFlow, sp + vec2(float(k) * br, 0.0)).rg; ia += s.r + s.g; }
+    ia *= 0.2;
+    float lightT = smoothstep(0.0, 1.0, ia);              // 0.9 以上才到最亮的青绿，0.12 以下已经沉入墨蓝
+    vec3 col = PCV(mix(vec3(0.010, 0.035, 0.105), vec3(0.09, 0.56, 0.66), pow(lightT, 1.3)));
+    float shaft = clamp(0.45 * log(irr / max(ia, 1e-4)), -0.45, 0.45);
+    col *= 1.0 + shaft * 0.30 * lightT;
+    // 焦散：只在透光层顶部 shimmer（被真实流速轻微扰动）
+    vec2 fl = L.ba * 0.05;
+    float n1 = vn(vP * 0.085 + vec2(0.0, -uTime * 0.22) + fl);
+    float n2 = vn(vP * 0.19 + vec2(uTime * 0.09, uTime * 0.27) - fl);
+    float ca = pow(clamp(n1 * n2 * 2.1, 0.0, 1.0), 2.2);
+    col += PCV(vec3(0.75, 1.0, 0.9) * (ca * lightT * lightT * lightT * 0.16 * sun));
+    // 溶解养分：深处的靛蓝雾（上涌的羽流因此可见）
+    col += PCV(vec3(0.30, 0.42, 1.0) * (smoothstep(0.25, 1.1, nut) * 0.10 * (1.0 - 0.45 * lightT)));
+    // 碎屑：暖褐色雾
+    col += PCV(vec3(0.88, 0.58, 0.30) * (smoothstep(0.02, 0.6, det) * 0.11));
+    // 菌席：贴着下缘的紫罗兰光
+    col += PCV(vec3(0.62, 0.44, 1.0) * (smoothstep(0.02, 0.75, mat) * (0.34 + 0.18 * vn(vP * 0.9 + uTime * 0.3))));
+    // 温度场与地核
+    float td = length(vP - uCore);
+    float core = uCoreI * genE * (0.9 + 0.1 * sin(uTime * 2.1));
+    col += PCV(vec3(1.0, 0.45, 0.12) * (exp(-td * td / 300.0) * 0.50 * core));
+    col += PCV(vec3(1.0, 0.86, 0.62) * (exp(-td * td / 15.0) * 0.95 * core));
+    col += PCV(vec3(0.9, 0.45, 0.20) * (max(T, 0.0) * 0.013));                   // 暖水只带一点微光
+    // 沉积物：按各列的海床高度
+    float sh = texture(uSed, vec2(uv.x, 0.5)).r;
+    float yf = -sqrt(max(0.0, uR * uR - vP.x * vP.x));
+    float rough = vn(vec2(vP.x * 0.7, 1.3)) * 0.4;
+    float sed = smoothstep(0.22, -0.12, vP.y - (yf + sh + rough));
+        col = mix(col, PCV(vec3(0.50, 0.43, 0.32) * (0.55 + 0.6 * core)), sed);
+    // 搅动光标
+    float st = length(vP - uStir.xy);
+    col += PCV(vec3(0.55, 0.9, 1.0) * (exp(-pow((st - 9.0) * 0.35, 2.0)) * uStir.z * 0.6));
+    // 内壁：暗角 + 玻璃边缘
+    float rr = d / uR;
+    col *= 1.0 - smoothstep(0.93, 1.0, rr) * 0.5;
+    vec2 nrm = vP / max(d, 1e-4);
+    float rim = smoothstep(uR - 1.2, uR - 0.08, d);
+    col = mix(col, PC(0.50, 0.78, 0.95), rim * 0.13 * (0.55 + 0.45 * sun));      // 夜里玻璃边借着星光仍然可见
+    float hlTop = pow(max(0.0, dot(nrm, normalize(vec2(-0.42, 0.91)))), 5.0);
+    float hlBot = pow(max(0.0, dot(nrm, normalize(vec2(0.15, -0.99)))), 5.0);
+    float sharp = smoothstep(uR - 0.6, uR - 0.06, d) * step(d, uR);
+    col += PCV(vec3(0.80, 0.95, 1.0) * (hlTop * (0.22 + 0.78 * sun) * sharp)) + PCV(vec3(1.0, 0.62, 0.25) * (hlBot * (0.25 + 0.6 * core) * sharp));
+    col += PCV(vec3(0.45, 0.75, 0.9) * (rim * 0.06));
+    float edge = (1.0 - smoothstep(Rout - 0.1, Rout + 0.12, d)) * genE;
+    o = vec4(col * edge, edge);
+  }`;
+
+  // —— 藻：实例化发光细胞 ——
+  const ALG_VS = HEAD + CAM + `
+  layout(location=0) in vec2 aCorner;
+  layout(location=1) in vec4 aA;   // x, y, 视觉半径, 附着
+  layout(location=2) in vec4 aB;   // r, g, b, 亮度
+  layout(location=3) in vec2 aC;   // 调暗系数, 保留
+  uniform float uPix; out vec2 vL; out vec3 vCol; out float vEn; out vec2 vW; flat out vec2 vC;
+  void main() {
+    float r = max(aA.z, 1.1 / uPix);
+    vec2 w = aA.xy + aCorner * r * 1.25;
+    vL = aCorner; vCol = aB.rgb; vEn = aB.w; vW = w; vC = aC;
+    gl_Position = vec4(clip(w), 0.0, 1.0);
+  }`;
+  const ALG_FS = HEAD + PC + `
+  in vec2 vL; in vec3 vCol; in float vEn; in vec2 vW; flat in vec2 vC; out vec4 o;
+  uniform sampler2D uFlow; uniform float uR;
+  void main() {
+    float r2 = dot(vL, vL); if (r2 > 1.0) discard;
+    vec2 uv = vW / (2.0 * uR) + 0.5;
+    vec4 L = texture(uFlow, uv);
+    float li = (L.r + L.g) * 1.7;
+    float lit = 0.22 + 0.78 * min(1.0, li);
+    float night = 1.0 - min(1.0, li * 4.0);                        // 夜里：一层按体能绘制的淡荧光（可视化的表现，不是模拟量）
+    float rr = sqrt(r2);
+    float win = 1.0 - smoothstep(0.70, 1.0, rr);                       // 归零到裁剪圆的边缘，不留跳变
+    float k = (exp(-r2 * 14.0) * 0.38 + exp(-r2 * 4.5) * 0.13) * win;      // 单个细胞只是微光，密集叠加（水华）才亮成一片
+    vec3 col = PCV(vCol * (k * lit * vEn * vC.x)) + PCV(vec3(0.35, 0.95, 0.75) * (k * night * vEn * vC.x * 0.95));
+    o = vec4(col, 1.0);
+  }`;
+
+  // —— 动物：实例化软体，带尾鳍/棘/眼点/夜光斑点 ——
+  const ANI_VS = HEAD + CAM + `
+  layout(location=0) in vec2 aCorner;
+  layout(location=1) in vec4 aA;   // x, y, 朝向, 半径
+  layout(location=2) in vec4 aB;   // r, g, b, 体能(0..1)
+  layout(location=3) in vec4 aC;   // 装甲, 延展(速度基因), 相位, 尾频(0..1)
+  layout(location=4) in vec4 aD;   // 调暗系数, 高亮, 保留, 保留
+  uniform float uPix; out vec2 vQ; out vec3 vCol; out float vE; out vec4 vC; flat out vec4 vD;
+  void main() {
+    float r = max(aA.w, 2.8 / uPix);
+    vec2 l = aCorner * vec2(r * (2.0 + aC.y * 1.1), r * 1.75);
+    float ca = cos(aA.z), sa = sin(aA.z);
+    vec2 w = aA.xy + vec2(l.x * ca - l.y * sa, l.x * sa + l.y * ca);
+    vQ = l / r; vCol = aB.rgb; vE = aB.w; vC = aC; vD = aD;
+    gl_Position = vec4(clip(w), 0.0, 1.0);
+  }`;
+  const ANI_FS = HEAD + PC + `
+  in vec2 vQ; in vec3 vCol; in float vE; in vec4 vC; flat in vec4 vD; out vec4 o;
+  uniform float uTime, uLit;
+  void main() {
+    float x = vQ.x, y = vQ.y;
+    // 尾部：正弦摆动
+    float s = clamp((-x - 0.92) / 1.55, 0.0, 1.0);
+    float yc = sin(uTime * (7.0 + 9.0 * vC.w) + vC.z * 6.2831 + s * 4.5) * 0.42 * s * (0.4 + 0.6 * vC.w);
+    float hw = 0.15 * (1.0 - s) + 0.025;
+    float tail = (1.0 - smoothstep(hw - 0.03, hw + 0.04, abs(y - yc))) * step(0.92, -x) * (1.0 - smoothstep(0.85, 1.0, s));
+    // 身体：前宽后窄的卵形
+    float w = 0.72 * sqrt(max(0.0, 1.0 - x * x)) * (1.0 + 0.2 * x) + 0.02;
+    float body = (1.0 - smoothstep(w - 0.05, w + 0.04, abs(y))) * step(abs(x), 1.0);
+    // 装甲棘
+    vec2 e = vec2(x, y / 0.74);
+    float er = length(e); float phi = atan(e.y, e.x);
+    float sp = vC.x * 0.5 * pow(max(0.0, sin(phi * 8.0 + vC.z * 6.2831)), 7.0);
+    float spikes = (1.0 - smoothstep(1.0 + sp - 0.05, 1.0 + sp + 0.03, er)) * smoothstep(0.9, 0.96, er);
+    float inside = max(tail, max(body, spikes));
+    if (inside < 0.004) discard;
+    float glow = exp(-x * x * 1.3 - y * y * 2.6);
+    float shade = (0.42 + 0.62 * glow) * (1.0 - smoothstep(w - 0.2, w - 0.02, abs(y)) * 0.4);
+    shade = mix(shade, 0.36 - 0.18 * s, tail);
+    shade = mix(shade, 0.8, spikes * (1.0 - body));
+    vec3 col = PCV(vCol * (shade * (0.5 + 0.4 * vE) * 0.8));
+    // 眼点
+    vec2 ep = vec2(0.55, 0.22);
+    float eye = (1.0 - smoothstep(0.09, 0.14, length(vQ - ep))) * body;
+    float pup = (1.0 - smoothstep(0.025, 0.05, length(vQ - ep - vec2(0.035, 0.0)))) * body;
+    col = mix(col, PC(0.03, 0.03, 0.05), eye);
+    col = mix(col, PCV(vec3(1.0)), pup);
+    // 夜光斑点：天黑后才亮
+    vec2 d1 = vQ - vec2(-0.1, 0.0), d2 = vQ - vec2(-0.45, 0.0);
+    float dots = exp(-dot(d1, d1) * 40.0) + 0.8 * exp(-dot(d2, d2) * 50.0);
+    col += PCV(vCol * (dots * (1.0 - uLit) * 0.9 * body));
+    col = mix(col, PC(1.0, 0.97, 0.9), vD.y * 0.3);                                // 选中的个体提亮一点，轮廓交给光环
+    o = vec4(col * inside * vD.x, inside * vD.x);                                   // 调暗时透明度一起降，融进水里
+  }`;
+
+  // —— 精灵：光点 / 扩散环 / 星芒 / 软盘（用于卵、营养囊、特效、悬浮微粒、光标） ——
+  const SPR_VS = HEAD + CAM + `
+  layout(location=0) in vec2 aCorner;
+  layout(location=1) in vec4 aA;   // x, y, 尺寸, 模式
+  layout(location=2) in vec4 aB;   // r, g, b, 寿命(0..1)
+  out vec2 vQ; out vec4 vB; flat out float vMode;
+  void main() {
+    vec2 w = aA.xy + aCorner * aA.z;
+    vQ = aCorner; vMode = aA.w; vB = aB;
+    gl_Position = vec4(clip(w), 0.0, 1.0);
+  }`;
+  const SPR_FS = HEAD + PC + `
+  in vec2 vQ; in vec4 vB; flat in float vMode; out vec4 o;
+  uniform float uPremult;
+  void main() {
+    float r = length(vQ); if (r > 1.0) discard;
+    float life = vB.a; float k = 0.0;
+    if (vMode < 0.5) k = exp(-r * r * 5.0) * 0.55 + exp(-r * r * 40.0) * 0.8;
+    else if (vMode < 1.5) { float rr = 0.12 + 0.88 * life; k = exp(-pow((r - rr) * 9.0, 2.0)) * (1.0 - life) * 1.2 + exp(-r * r * 12.0) * (1.0 - life) * 0.6; }
+    else if (vMode < 2.5) k = exp(-r * r * 14.0) * 1.1 + (exp(-abs(vQ.x) * 30.0) + exp(-abs(vQ.y) * 30.0)) * exp(-r * 2.5) * 0.4;
+    else k = pow(1.0 - smoothstep(0.0, 1.0, r), 1.4) * life;                          // 软盘：中心实、边缘化开；寿命字段 = 不透明度
+    vec3 col = PCV(vB.rgb * k);
+    if (uPremult > 0.5) o = vec4(col, k); else o = vec4(col, 1.0);
+  }`;
+
+  // —— 后期 ——
+  const BRIGHT_FS = HEAD + `
+  in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uTexel; uniform float uThresh;
+  void main() {
+    vec3 c = (texture(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture(uTex, vUv + uTexel * vec2(1.0, -1.0)).rgb
+            + texture(uTex, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture(uTex, vUv + uTexel * vec2(1.0, 1.0)).rgb) * 0.25;
+    float l = max(c.r, max(c.g, c.b));
+    float k = max(0.0, l - uThresh) / (l + 1e-4);
+    o = vec4(c * k, 1.0);
+  }`;
+  const DOWN_FS = HEAD + `
+  in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uTexel;
+  void main() {
+    vec3 s = texture(uTex, vUv).rgb * 4.0;
+    s += (texture(uTex, vUv + uTexel * vec2(-1.0, 0.0)).rgb + texture(uTex, vUv + uTexel * vec2(1.0, 0.0)).rgb
+        + texture(uTex, vUv + uTexel * vec2(0.0, -1.0)).rgb + texture(uTex, vUv + uTexel * vec2(0.0, 1.0)).rgb) * 2.0;
+    s += texture(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture(uTex, vUv + uTexel * vec2(1.0, -1.0)).rgb
+       + texture(uTex, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture(uTex, vUv + uTexel * vec2(1.0, 1.0)).rgb;
+    o = vec4(s / 16.0, 1.0);
+  }`;
+  const UP_FS = HEAD + `
+  in vec2 vUv; out vec4 o; uniform sampler2D uTex; uniform vec2 uTexel;
+  void main() {
+    vec3 s = texture(uTex, vUv + uTexel * vec2(-1.0, -1.0)).rgb + texture(uTex, vUv + uTexel * vec2(1.0, -1.0)).rgb
+           + texture(uTex, vUv + uTexel * vec2(-1.0, 1.0)).rgb + texture(uTex, vUv + uTexel * vec2(1.0, 1.0)).rgb;
+    s += 2.0 * (texture(uTex, vUv + uTexel * vec2(0.0, -1.0)).rgb + texture(uTex, vUv + uTexel * vec2(0.0, 1.0)).rgb
+              + texture(uTex, vUv + uTexel * vec2(-1.0, 0.0)).rgb + texture(uTex, vUv + uTexel * vec2(1.0, 0.0)).rgb);
+    s += 4.0 * texture(uTex, vUv).rgb;
+    o = vec4(s / 16.0, 1.0);
+  }`;
+  const COMP_FS = HEAD + `
+  in vec2 vUv; out vec4 o; uniform sampler2D uScene, uBloom; uniform vec2 uRes; uniform float uTime, uBloomK, uExposure, uGrain, uFlash;
+  vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+  float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+  void main() {
+    vec2 uv = vUv; vec2 c = uv - 0.5; c.x *= uRes.x / uRes.y;
+    float ab = 0.0035 * dot(c, c);
+    vec3 col;
+    col.r = texture(uScene, uv + c * ab).r; col.g = texture(uScene, uv).g; col.b = texture(uScene, uv - c * ab).b;
+    col += texture(uBloom, uv).rgb * uBloomK;
+    col += vec3(1.0, 0.9, 0.8) * uFlash;
+    col *= uExposure;
+    col = aces(col);
+    float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    col = mix(col, col * vec3(0.94, 1.0, 1.08), (1.0 - l) * 0.35);      // 暗部偏青
+    col = mix(col, col * vec3(1.06, 1.0, 0.93), l * 0.3);                 // 高光偏暖
+    col = mix(vec3(l), col, 1.14);                                         // 饱和度
+    col *= 1.0 - dot(c, c) * 0.5;                                          // 暗角
+    col = pow(max(col, 0.0), vec3(1.0 / 2.2));
+    // 颗粒加在编码之后：同样的幅度落在线性空间里，对暗部是成倍的扰动（暗通道会被随机压成 0）
+    col += (h(uv * uRes + fract(uTime) * 91.7) - 0.5) * uGrain * (1.0 - l * 0.6);
+    o = vec4(col, 1.0);
+  }`;
+
+  G.shaders = { QUAD_VS, BG_FS, DROP_VS, DROP_FS, ALG_VS, ALG_FS, ANI_VS, ANI_FS, SPR_VS, SPR_FS, BRIGHT_FS, DOWN_FS, UP_FS, COMP_FS };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 生命方舟 · Genesis — 渲染器：把引擎的状态画成一滴悬于星海的活水
+ * 这里只做"可视化"：所有被画出来的东西（光照、流速、藻、动物、卵、沉积、菌席…）都来自模拟状态；
+ * 唯一纯视觉的东西是示踪微粒（用真实流速场推进，用来让对流可见）与短促的特效闪光。
+ */
+(function (root) {
+  'use strict';
+  const G = root.Genesis = root.Genesis || {};
+  const S = G.shaders;
+  const R = 100;
+  const MAX_SPR = 6000, NMOTES = 1400;
+
+  class Renderer {
+    constructor(canvas, E) {
+      this.canvas = canvas; this.E = E;
+      const gl = this.gl = canvas.getContext('webgl2', { antialias: false, alpha: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+      if (!gl) throw new Error('当前浏览器不支持 WebGL2');
+      this.hdr = !!(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
+      const P = G.gl.program;
+      this.pBg = P(gl, S.QUAD_VS, S.BG_FS);
+      this.pDrop = P(gl, S.DROP_VS, S.DROP_FS);
+      this.pAlg = P(gl, S.ALG_VS, S.ALG_FS);
+      this.pAni = P(gl, S.ANI_VS, S.ANI_FS);
+      this.pSpr = P(gl, S.SPR_VS, S.SPR_FS);
+      this.pBright = P(gl, S.QUAD_VS, S.BRIGHT_FS);
+      this.pDown = P(gl, S.QUAD_VS, S.DOWN_FS);
+      this.pUp = P(gl, S.QUAD_VS, S.UP_FS);
+      this.pComp = P(gl, S.QUAD_VS, S.COMP_FS);
+
+      // 水滴四边形（世界坐标）
+      const E0 = R + 2.5;
+      this.dropVAO = gl.createVertexArray();
+      gl.bindVertexArray(this.dropVAO);
+      const dq = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, dq);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-E0, -E0, E0, -E0, -E0, E0, E0, E0]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+
+      // 实例化的对象：角点缓冲 + 实例缓冲
+      this.iaAlg = this.makeInstances([4, 4, 2], E.P.maxAlgae + 16);
+      this.iaAni = this.makeInstances([4, 4, 4, 4], E.P.maxAnimals + 16);
+      this.iaSpr = this.makeInstances([4, 4], MAX_SPR);
+      gl.bindVertexArray(null);
+
+      // 场纹理（与流体网格一一对应：第 j 行 = 世界 y 从低到高，正好是纹理 v 的方向）
+      const N = this.N = E.W.N;
+      this.texField = G.gl.texture(gl, N, N, gl.RGBA16F, gl.RGBA, gl.FLOAT, gl.LINEAR);
+      this.texFlow = G.gl.texture(gl, N, N, gl.RGBA16F, gl.RGBA, gl.FLOAT, gl.LINEAR);
+      this.texSed = G.gl.texture(gl, N, 1, gl.RGBA16F, gl.RGBA, gl.FLOAT, gl.LINEAR);
+      this.fieldData = new Float32Array(N * N * 4);
+      this.flowData = new Float32Array(N * N * 4);
+      this.sedData = new Float32Array(N * 4);
+      this.targets = null;
+
+      // 相机与布局：pxr = 每个 CSS 像素对应的画布像素数（设备像素比 × 渲染缩放）
+      this.cam = { x: 0, y: 0, zoom: 1 };
+      this.inset = { l: 0, r: 0, t: 0, b: 0 };
+      this.pxr = 1; this.q = 1; this.base = 4; this.scale = 4; this.ox = 0; this.oy = 0;
+      this.gen = 0; this.time = 0; this.lastFieldTick = -1;
+      this.stir = { x: 0, y: 0, k: 0 };
+      this.marker = { x: 0, y: 0, k: 0 };          // 取水样的位置标记
+      this.focus = null;                           // {dom, id}：聚焦某物种时其余个体调暗
+      this.hover = null;                           // {kind, obj}
+      this.counts = { alg: 0, ani: 0, spr: 0 };    // 最近一帧绘制的数量（调试用）
+      // 示踪微粒：x, y, 类型(0 水团 / 1 海雪), 亮度, 年龄, 寿命
+      this.motes = new Float32Array(NMOTES * 6);
+      this.moteObj = { x: 0, y: 0, fu: 0, fv: 0 };
+      for (let i = 0; i < NMOTES; i++) this.spawnMote(i, true);
+      this.fx = [];
+    }
+
+    reset() {
+      this.gen = 0; this.fx.length = 0; this.focus = null; this.hover = null; this.marker.k = 0; this.stir.k = 0;
+      this.lastFieldTick = -1; this.cam.zoom = 1; this.cam.x = 0; this.cam.y = 0;
+      for (let i = 0; i < NMOTES; i++) this.spawnMote(i, true);
+      this.fit();
+    }
+
+    /* 角点缓冲 + 指定容量的实例缓冲 */
+    makeInstances(strides, cap) {
+      const gl = this.gl, vao = gl.createVertexArray();
+      gl.bindVertexArray(vao);
+      const corner = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, corner);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      const stride = strides.reduce((a, b) => a + b, 0);
+      gl.bufferData(gl.ARRAY_BUFFER, cap * stride * 4, gl.DYNAMIC_DRAW);
+      let off = 0;
+      for (let l = 0; l < strides.length; l++) {
+        gl.enableVertexAttribArray(l + 1);
+        gl.vertexAttribPointer(l + 1, strides[l], gl.FLOAT, false, stride * 4, off * 4);
+        gl.vertexAttribDivisor(l + 1, 1);
+        off += strides[l];
+      }
+      return { vao, buf, stride, data: new Float32Array(cap * stride) };
+    }
+
+    /* ---------- 布局 / 相机 ---------- */
+    layout(inset) { this.inset = inset; this.fit(); }
+    fit() {
+      const c = this.canvas, ins = this.inset, pxr = this.pxr;
+      const W = c.clientWidth, H = c.clientHeight;
+      const avW = Math.max(200, W - ins.l - ins.r), avH = Math.max(200, H - ins.t - ins.b);
+      this.base = Math.min(avW * 0.97, avH * 0.87) / (2 * R);
+      this.ox = (ins.l + W - ins.r) * 0.5 * pxr;
+      this.oy = (ins.t + H - ins.b) * 0.5 * pxr;
+      this.scale = this.base * this.cam.zoom * pxr;
+    }
+    resize(cssW, cssH, dpr, q) {
+      this.pxr = dpr * q; this.q = q;
+      const w = Math.max(2, Math.round(cssW * dpr * q)), h = Math.max(2, Math.round(cssH * dpr * q));
+      if (!this.targets || this.canvas.width !== w || this.canvas.height !== h) {   // 上下文恢复后新建的渲染器尺寸虽对，帧缓冲还没建
+        this.canvas.width = w; this.canvas.height = h;
+        this.freeTargets(); this.makeTargets();
+      }
+      this.fit();
+    }
+    screenToWorld(px, py) { return { x: this.cam.x + (px * this.pxr - this.ox) / this.scale, y: this.cam.y - (py * this.pxr - this.oy) / this.scale }; }
+    worldToScreen(x, y) { return { x: (this.ox + (x - this.cam.x) * this.scale) / this.pxr, y: (this.oy - (y - this.cam.y) * this.scale) / this.pxr }; }
+    zoomAt(px, py, factor) {
+      const w = this.screenToWorld(px, py), z0 = this.cam.zoom;
+      const z1 = Math.min(3.2, Math.max(1, z0 * factor));
+      if (z1 === z0) return;
+      const sx = px * this.pxr - this.ox, sy = py * this.pxr - this.oy;   // 指针相对"原点"的屏幕偏移
+      this.cam.zoom = z1; this.scale = this.base * z1 * this.pxr;
+      this.cam.x = w.x - sx / this.scale; this.cam.y = w.y + sy / this.scale;
+      this.clampCam();
+    }
+    clampCam() {
+      const lim = R * (1 - 1 / this.cam.zoom) * 0.96;
+      this.cam.x = Math.max(-lim, Math.min(lim, this.cam.x));
+      this.cam.y = Math.max(-lim, Math.min(lim, this.cam.y));
+      if (this.cam.zoom <= 1.001) { this.cam.x = 0; this.cam.y = 0; }
+    }
+
+    /* ---------- 帧缓冲 ---------- */
+    makeTargets() {
+      const gl = this.gl, w = this.canvas.width, h = this.canvas.height;
+      const fmt = this.hdr ? gl.RGBA16F : gl.RGBA8;
+      const mk = (tw, th) => G.gl.texture(gl, Math.max(1, tw), Math.max(1, th), fmt, gl.RGBA, this.hdr ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, gl.LINEAR);
+      const scene = mk(w, h), bt = [], bw = [], bh = [], bf = [];
+      let a = w, b = h;
+      for (let i = 0; i < 4; i++) { a = Math.max(1, a >> 1); b = Math.max(1, b >> 1); const t = mk(a, b); bt.push(t); bw.push(a); bh.push(b); bf.push(G.gl.fbo(gl, t)); }
+      this.targets = { scene: G.gl.fbo(gl, scene), sceneTex: scene, bloomTex: bt, bloom: bf, bw, bh, w, h };
+    }
+    freeTargets() {
+      const gl = this.gl; if (!this.targets) return;
+      const T = this.targets;
+      for (const f of [T.scene, ...T.bloom]) gl.deleteFramebuffer(f);
+      for (const t of [T.sceneTex, ...T.bloomTex]) gl.deleteTexture(t);
+      this.targets = null;
+    }
+
+    /* ---------- 场纹理上传 ---------- */
+    uploadFields() {
+      const gl = this.gl, W = this.E.W, N = this.N;
+      const fd = this.fieldData, fl = this.flowData, sd = this.sedData;
+      const nut = W.nut, det = W.det, mat = W.mat, T = W.T, irrW = W.irrW, irrC = W.irrC, u = W.u, v = W.v;
+      for (let c = 0, j = 0; c < N * N; c++, j += 4) {
+        fd[j] = nut[c] * 1.6; fd[j + 1] = det[c] * 1.8; fd[j + 2] = mat[c] * 0.7; fd[j + 3] = T[c];
+        fl[j] = irrW[c]; fl[j + 1] = irrC[c]; fl[j + 2] = u[c] * 0.025; fl[j + 3] = v[c] * 0.025;
+      }
+      sd.fill(0);
+      const sed = W.sed, floor = W.floor;
+      for (let k = 0; k < floor.length; k++) { const c = floor[k], s = sed[c]; if (s > 0.05) sd[(c % N) * 4] = 1.1 * Math.sqrt(s); }
+      gl.bindTexture(gl.TEXTURE_2D, this.texField); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA, gl.FLOAT, fd);
+      gl.bindTexture(gl.TEXTURE_2D, this.texFlow); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA, gl.FLOAT, fl);
+      gl.bindTexture(gl.TEXTURE_2D, this.texSed); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, 1, gl.RGBA, gl.FLOAT, sd);
+    }
+
+    /* ---------- 示踪微粒 ---------- */
+    spawnMote(i, anywhere) {
+      const m = this.motes, Rr = this.E.P.R;
+      let x, y;
+      do { x = (Math.random() * 2 - 1) * Rr; y = (Math.random() * 2 - 1) * Rr; } while (x * x + y * y > (Rr - 4) * (Rr - 4));
+      const k = i * 6;
+      m[k] = x; m[k + 1] = y; m[k + 2] = i % 3 === 0 ? 1 : 0;
+      m[k + 3] = 0; m[k + 4] = anywhere ? Math.random() * 30 : 0; m[k + 5] = 16 + Math.random() * 24;
+    }
+    stepMotes(dtSim) {
+      const m = this.motes, W = this.E.W, Rr = this.E.P.R, lim = Rr - 2.2, o = this.moteObj;
+      if (dtSim <= 0) return;
+      const nsub = Math.min(6, Math.ceil(dtSim / 0.05)), dt = dtSim / nsub;
+      for (let s = 0; s < nsub; s++) for (let i = 0; i < NMOTES; i++) {
+        const k = i * 6;
+        m[k + 4] += dt;
+        if (m[k + 4] > m[k + 5]) { this.spawnMote(i, false); continue; }
+        o.x = m[k]; o.y = m[k + 1]; W.velAt(o);
+        const snow = m[k + 2] > 0.5;
+        const vx = o.fu, vy = o.fv - (snow ? 1.1 : 0);
+        const x = m[k] + vx * dt, y = m[k + 1] + vy * dt;
+        if (x * x + y * y > lim * lim) { this.spawnMote(i, false); continue; }
+        m[k] = x; m[k + 1] = y;
+        let b;
+        if (snow) { const c = W.cellOf(x, y); b = c >= 0 ? Math.min(1, W.det[c] * 3.2) : 0; }
+        else b = Math.min(1, Math.sqrt(vx * vx + vy * vy) / 9);
+        const life = m[k + 4], span = m[k + 5];
+        m[k + 3] = b * Math.min(1, life * 0.6) * Math.min(1, (span - life) * 0.6);
+      }
+    }
+
+    /* ---------- 特效 ---------- */
+    pushFx(k, x, y, a) {
+      if (this.fx.length > 320) return;
+      const f = { x, y, age: 0, dur: 1, size: 4, mode: 0, r: 1, g: 1, b: 1 };
+      switch (k) {
+        case 1: f.dur = 0.7; f.size = 3.2; f.mode = 1; f.r = 0.55; f.g = 1.0; f.b = 0.7; break;                  // 藻分裂
+        case 2: f.dur = 0.9; f.size = 2.4; f.mode = 1; f.r = 0.5; f.g = 0.34; f.b = 0.2; break;              // 藻死亡
+        case 3: f.dur = 1.1; f.size = 6; f.mode = 2; f.r = 0.55; f.g = 0.85; f.b = 1.0; break;               // 动物出生
+        case 4: f.dur = 1.0; f.size = a ? 7 : 4.5; f.mode = 1; f.r = 0.55; f.g = 0.20; f.b = 0.18; break;     // 动物死亡
+        case 5: if (a) { f.dur = 0.5; f.size = 11; f.mode = 2; f.r = 1.0; f.g = 0.55; f.b = 0.3; }             // 捕食
+                else { f.dur = 0.35; f.size = 3; f.mode = 0; f.r = 0.9; f.g = 1.0; f.b = 0.8; } break;         // 取食
+        case 6: f.dur = 1.6; f.size = 18; f.mode = 1; f.r = 1.0; f.g = 0.8; f.b = 0.4; break;                  // 播撒养分
+      }
+      this.fx.push(f);
+    }
+
+    /* ---------- 主绘制 ---------- */
+    draw(dtReal, alpha, dtSim) {
+      const gl = this.gl, E = this.E, W = E.W, T = this.targets;
+      if (!T) return;
+      this.time += dtReal;
+      this.gen = Math.min(1, this.gen + dtReal / 3.2);
+      this.stir.k *= Math.pow(0.03, dtReal);
+      this.marker.k *= Math.pow(0.35, dtReal);
+      // 引擎事件 → 特效；微粒按真实流速场推进
+      const fq = E.fx;
+      for (let i = 0; i < fq.length; i++) { const e = fq[i]; if (e.k !== 2) this.pushFx(e.k, e.x, e.y, e.a); }   // 藻的生老病死太频繁，不逐个画
+      fq.length = 0;
+      for (let i = this.fx.length - 1; i >= 0; i--) { const f = this.fx[i]; f.age += dtReal; if (f.age > f.dur) this.fx.splice(i, 1); }
+      this.stepMotes(dtSim);
+      if (E.tick !== this.lastFieldTick) { this.uploadFields(); this.lastFieldTick = E.tick; }
+
+      const cw = this.canvas.width, ch = this.canvas.height;
+      // 着色器把 uCam.xy 映射到画布正中；ox/oy 是自上而下的设备像素，这里平移相机中心，使世界原点落在可用区域的中心
+      const cx = this.cam.x, cy = this.cam.y, sc = this.scale;
+      const cam = [cx + (cw * 0.5 - this.ox) / sc, cy + (this.oy - ch * 0.5) / sc, 2 * sc / cw, 2 * sc / ch];   // 世界 y 向上，与裁剪坐标同向
+      gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.scene); gl.viewport(0, 0, cw, ch);
+      gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+
+      // 1. 星海与灯星
+      gl.useProgram(this.pBg.p);
+      const sun = this.worldToScreen(0, R);
+      gl.uniform2f(this.pBg.u.uRes, cw, ch);
+      gl.uniform1f(this.pBg.u.uTime, this.time); gl.uniform1f(this.pBg.u.uSun, W.sun); gl.uniform1f(this.pBg.u.uSunI, W.sunI);
+      gl.uniform3f(this.pBg.u.uSunPos, sun.x * this.pxr, ch - (sun.y - 58 * this.cam.zoom) * this.pxr, 0);
+      const dc = this.worldToScreen(0, 0);
+      gl.uniform1f(this.pBg.u.uGen, this.gen); gl.uniform1f(this.pBg.u.uDpr, this.pxr);
+      gl.uniform3f(this.pBg.u.uDrop, dc.x * this.pxr, ch - dc.y * this.pxr, R * this.scale * (0.25 + 0.75 * (1 - Math.pow(1 - this.gen, 3))));
+
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      // 2. 水滴（场）
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(this.pDrop.p);
+      gl.bindVertexArray(this.dropVAO);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, this.texField);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.texFlow);
+      gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.texSed);
+      const du = this.pDrop.u;
+      gl.uniform1i(du.uField, 0); gl.uniform1i(du.uFlow, 1); gl.uniform1i(du.uSed, 2);
+      gl.uniform4f(du.uCam, cam[0], cam[1], cam[2], cam[3]);
+      gl.uniform1f(du.uR, R); gl.uniform1f(du.uTime, this.time); gl.uniform1f(du.uSun, W.sun); gl.uniform1f(du.uSunI, W.sunI);
+      gl.uniform1f(du.uCoreI, W.coreI); gl.uniform1f(du.uGen, this.gen);
+      gl.uniform2f(du.uCore, W.coreX || 0, W.coreY); gl.uniform3f(du.uStir, this.stir.x, this.stir.y, this.stir.k);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+      const focus = this.focus, hov = this.hover, sel = E.selRef;
+      const dimOf = (dom, id) => (focus ? (focus.dom === dom && focus.id === id ? 1 : 0.16) : 1);
+      const pix = sc;
+
+      // 3. 藻（加色发光）
+      gl.blendFunc(gl.ONE, gl.ONE);
+      const A = E.algae, ia = this.iaAlg;
+      let na = 0;
+      for (let i = 0; i < A.length; i++) {
+        const a = A[i]; if (!a.alive) continue;
+        const o = na * 10;
+        ia.data[o] = a.px + (a.x - a.px) * alpha; ia.data[o + 1] = a.py + (a.y - a.py) * alpha;
+        ia.data[o + 2] = a.r * 0.62 + 0.22; ia.data[o + 3] = a.att;
+        ia.data[o + 4] = a.col[0]; ia.data[o + 5] = a.col[1]; ia.data[o + 6] = a.col[2];
+        ia.data[o + 7] = 0.5 + 0.6 * Math.min(1, a.en);
+        ia.data[o + 8] = dimOf(0, a.sp); ia.data[o + 9] = 0;
+        na++;
+      }
+      gl.useProgram(this.pAlg.p);
+      gl.bindVertexArray(ia.vao); gl.bindBuffer(gl.ARRAY_BUFFER, ia.buf);
+      if (na) gl.bufferSubData(gl.ARRAY_BUFFER, 0, ia.data.subarray(0, na * 10));
+      gl.uniform4f(this.pAlg.u.uCam, cam[0], cam[1], cam[2], cam[3]);
+      gl.uniform1f(this.pAlg.u.uPix, pix); gl.uniform1f(this.pAlg.u.uR, R); gl.uniform1i(this.pAlg.u.uFlow, 1);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.texFlow);
+      if (na) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, na);
+
+      const su2 = this.pSpr.u;
+      // 4. 尸体（预乘软盘）
+      const cd = focus ? 0.3 : 1;
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.useProgram(this.pSpr.p);
+      gl.uniform4f(su2.uCam, cam[0], cam[1], cam[2], cam[3]); gl.uniform1f(su2.uPremult, 1);
+      const C = E.carcasses, ic = this.iaSpr;
+      let nc = 0;
+      for (let i = 0; i < C.length && nc < 256; i++, nc++) {
+        const c = C[i], o = nc * 8;
+        ic.data[o] = c.px + (c.x - c.px) * alpha; ic.data[o + 1] = c.py + (c.y - c.py) * alpha;
+        ic.data[o + 2] = Math.max(c.r, 0.8) * 1.15; ic.data[o + 3] = 3;
+        ic.data[o + 4] = 0.22 * cd; ic.data[o + 5] = 0.13 * cd; ic.data[o + 6] = 0.11 * cd; ic.data[o + 7] = 0.7;
+      }
+      gl.bindVertexArray(ic.vao); gl.bindBuffer(gl.ARRAY_BUFFER, ic.buf);
+      if (nc) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, ic.data.subarray(0, nc * 8)); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nc); }
+
+      // 5. 动物（预乘）
+      const Z = E.animals, iz = this.iaAni;
+      let nz = 0;
+      for (let i = 0; i < Z.length; i++) {
+        const b = Z[i]; if (!b.alive) continue;
+        const o = nz * 16;
+        iz.data[o] = b.px + (b.x - b.px) * alpha; iz.data[o + 1] = b.py + (b.y - b.py) * alpha; iz.data[o + 2] = b.ang; iz.data[o + 3] = b.rNow;
+        iz.data[o + 4] = b.col[0]; iz.data[o + 5] = b.col[1]; iz.data[o + 6] = b.col[2]; iz.data[o + 7] = Math.min(1, b.m / b.mmax);
+        iz.data[o + 8] = b.armor; iz.data[o + 9] = b.speed; iz.data[o + 10] = (b.id * 0.61803398875) % 1;
+        iz.data[o + 11] = Math.min(1, Math.sqrt(b.vx * b.vx + b.vy * b.vy) / Math.max(1, b.vmax));
+        const hl = (b === sel) ? 1 : (hov && hov.obj === b ? 0.6 : 0);
+        iz.data[o + 12] = dimOf(1, b.sp); iz.data[o + 13] = hl; iz.data[o + 14] = 0; iz.data[o + 15] = 0;
+        nz++;
+      }
+      gl.useProgram(this.pAni.p);
+      gl.bindVertexArray(iz.vao); gl.bindBuffer(gl.ARRAY_BUFFER, iz.buf);
+      if (nz) gl.bufferSubData(gl.ARRAY_BUFFER, 0, iz.data.subarray(0, nz * 16));
+      const nu = this.pAni.u;
+      gl.uniform4f(nu.uCam, cam[0], cam[1], cam[2], cam[3]); gl.uniform1f(nu.uPix, pix);
+      gl.uniform1f(nu.uTime, this.time); gl.uniform1f(nu.uLit, Math.min(1, W.sun * 1.4));
+      if (nz) gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, nz);
+
+      // 6. 精灵（加色）：卵、营养囊、微粒、特效、选中环
+      gl.blendFunc(gl.ONE, gl.ONE);
+      gl.useProgram(this.pSpr.p); gl.uniform1f(su2.uPremult, 0);
+      const ns = this.buildSprites(alpha, hov, sel);
+      gl.bindVertexArray(ic.vao); gl.bindBuffer(gl.ARRAY_BUFFER, ic.buf);
+      if (ns) { gl.bufferSubData(gl.ARRAY_BUFFER, 0, ic.data.subarray(0, ns * 8)); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, ns); }
+
+      this.post();
+      gl.bindVertexArray(null);
+      this.counts.alg = na; this.counts.ani = nz; this.counts.spr = ns;
+    }
+
+    /* 把卵、营养囊、微粒、特效、选中环打包进精灵缓冲，返回数量 */
+    buildSprites(alpha, hov, sel) {
+      const d = this.iaSpr.data, E = this.E, t = this.time, focus = this.focus;
+      let n = 0;
+      const put = (x, y, size, mode, r, g, b, life) => {
+        if (n >= MAX_SPR) return;
+        const o = n * 8;
+        d[o] = x; d[o + 1] = y; d[o + 2] = size; d[o + 3] = mode; d[o + 4] = r; d[o + 5] = g; d[o + 6] = b; d[o + 7] = life; n++;
+      };
+      const dimOf = (dom, id) => (focus ? (focus.dom === dom && focus.id === id ? 1 : 0.16) : 1);
+      // 休眠卵
+      const Eg = E.eggs;
+      for (let i = 0; i < Eg.length; i++) {
+        const e = Eg[i], pu = 0.75 + 0.25 * Math.sin(t * 3 + i), k = dimOf(1, e.sp);
+        put(e.x, e.y, 1.7, 0, 0.85 * pu * k, 0.62 * pu * k, 0.30 * k, 1);
+      }
+      // 营养囊
+      const L = E.pellets;
+      for (let i = 0; i < L.length; i++) {
+        const p = L[i], k = Math.max(0.15, p.left / p.amt);
+        put(p.x, p.y, 5.0 * k + 1.5, 2, 0.8, 0.68, 0.36, 1);
+        put(p.x, p.y, 16, 1, 0.8, 0.64, 0.32, (p.age % 1.4) / 1.4);
+      }
+      // 示踪微粒
+      const m = this.motes;
+      for (let i = 0; i < NMOTES; i++) {
+        const k = i * 6, b = m[k + 3];
+        if (b < 0.015) continue;
+        if (m[k + 2] > 0.5) put(m[k], m[k + 1], 0.7, 0, 0.42 * b, 0.40 * b, 0.34 * b, 1);
+        else put(m[k], m[k + 1], 0.5, 0, 0.035 * b, 0.07 * b, 0.09 * b, 1);
+      }
+      // 特效
+      for (let i = 0; i < this.fx.length; i++) {
+        const f = this.fx[i], life = f.age / f.dur, k = 1 - life * 0.6;
+        put(f.x, f.y, f.size * (f.mode === 1 ? 1 : 1 - life * 0.5), f.mode, f.r * k, f.g * k, f.b * k, life);
+      }
+      // 取样标记
+      if (this.marker.k > 0.02) put(this.marker.x, this.marker.y, 5 + (1 - this.marker.k) * 5, 1, 0.6, 0.95, 1.0, 1 - this.marker.k);
+      // 选中 / 悬停 环
+      if (sel && sel.alive) {
+        const x = sel.px + (sel.x - sel.px) * alpha, y = sel.py + (sel.y - sel.py) * alpha;
+        const sz = (sel.rNow !== undefined ? sel.rNow : sel.r * 1.6) * 2.3 + 1.6;
+        put(x, y, sz, 1, 0.85, 1.0, 0.95, 0.42 + 0.05 * Math.sin(t * 5));
+      }
+      if (hov && hov.obj && hov.obj.alive && hov.obj !== sel) {
+        const o = hov.obj;
+        put(o.px + (o.x - o.px) * alpha, o.py + (o.y - o.py) * alpha, (o.rNow !== undefined ? o.rNow : o.r * 1.6) * 2.2 + 1.4, 1, 0.9, 0.95, 1.0, 0.55);
+      }
+      return n;
+    }
+
+    /* ---------- 后期：辉光 + 调色 ---------- */
+    post() {
+      const gl = this.gl, T = this.targets;
+      gl.disable(gl.BLEND);
+      gl.bindVertexArray(null);
+      gl.activeTexture(gl.TEXTURE0);
+      // 亮部提取 → 逐级降采样
+      gl.useProgram(this.pBright.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, T.bloom[0]); gl.viewport(0, 0, T.bw[0], T.bh[0]);
+      gl.bindTexture(gl.TEXTURE_2D, T.sceneTex);
+      gl.uniform1i(this.pBright.u.uTex, 0);
+      gl.uniform2f(this.pBright.u.uTexel, 1 / T.w, 1 / T.h);
+      gl.uniform1f(this.pBright.u.uThresh, 1.0);      // 只有真正亮的东西才晕开：动物、地核、挤成一团的藻
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.useProgram(this.pDown.p); gl.uniform1i(this.pDown.u.uTex, 0);
+      for (let i = 1; i < 4; i++) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, T.bloom[i]); gl.viewport(0, 0, T.bw[i], T.bh[i]);
+        gl.bindTexture(gl.TEXTURE_2D, T.bloomTex[i - 1]);
+        gl.uniform2f(this.pDown.u.uTexel, 1 / T.bw[i - 1], 1 / T.bh[i - 1]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      // 逐级升采样并叠加：最宽的晕先加到细一级上，最后 bloom[0] 是四个尺度的和
+      gl.useProgram(this.pUp.p); gl.uniform1i(this.pUp.u.uTex, 0);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+      for (let i = 3; i >= 1; i--) {
+        gl.bindFramebuffer(gl.FRAMEBUFFER, T.bloom[i - 1]); gl.viewport(0, 0, T.bw[i - 1], T.bh[i - 1]);
+        gl.bindTexture(gl.TEXTURE_2D, T.bloomTex[i]);
+        gl.uniform2f(this.pUp.u.uTexel, 1 / T.bw[i], 1 / T.bh[i]);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      }
+      gl.disable(gl.BLEND);
+      // 合成到屏幕
+      gl.useProgram(this.pComp.p);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.canvas.width, this.canvas.height);
+      gl.bindTexture(gl.TEXTURE_2D, T.sceneTex);
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, T.bloomTex[0]);
+      gl.uniform1i(this.pComp.u.uScene, 0); gl.uniform1i(this.pComp.u.uBloom, 1);
+      gl.uniform2f(this.pComp.u.uRes, this.canvas.width, this.canvas.height);
+      gl.uniform1f(this.pComp.u.uTime, this.time);
+      gl.uniform1f(this.pComp.u.uBloomK, 0.16);
+      gl.uniform1f(this.pComp.u.uExposure, 1.0);
+      gl.uniform1f(this.pComp.u.uGrain, 0.035);
+      gl.uniform1f(this.pComp.u.uFlash, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.activeTexture(gl.TEXTURE0);
+    }
+  }
+  G.Renderer = Renderer;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 生命方舟 · Genesis — 界面层
+ * 只读模拟状态并把它讲给人听：昼夜盘、种群曲线、物质收支、观察卡片、物种、谱系、编年史、环境滑块。
+ * 界面不直接改模拟，所有干预都经由 app 动作走引擎的公开接口。
+ */
+(function (root) {
+  'use strict';
+  const G = root.Genesis = root.Genesis || {};
+  const $ = (s, el) => (el || document).querySelector(s);
+  const TAU = Math.PI * 2;
+  const KIND = { genesis: '创世', ark: '方舟', species: '物种', evo: '演化', eco: '生态', phys: '环境' };
+  const ICON = {
+    play: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 2.6v10.8L13.4 8z" fill="currentColor"/></svg>',
+    pause: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.8h2.7v10.4H4zM9.3 2.8H12v10.4H9.3z" fill="currentColor"/></svg>',
+    stir: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M10 2.4a7.6 7.6 0 1 1-7.6 7.6"/><path d="M10 6.2a3.8 3.8 0 1 1-3.8 3.8"/><circle cx="10" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>搅动',
+    feed: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.1"/><path d="M10 2.2v2.5M10 15.3v2.5M2.2 10h2.5M15.3 10h2.5"/></svg>播撒',
+  };
+  // 物质收支的七个库
+  const POOLS = [
+    ['dis', '溶解养分', '#4f7fd9'], ['alg', '藻类', '#5fd68a'], ['ani', '动物', '#8fd3ff'], ['other', '卵·尸·囊', '#e0b27a'],
+    ['det', '碎屑', '#b07a4a'], ['benth', '菌席·沉积', '#8f7fd0'], ['core', '地核储备', '#ff9a4a'],
+  ];
+  const colCss = c => `rgb(${(c[0] * 255) | 0},${(c[1] * 255) | 0},${(c[2] * 255) | 0})`;
+  const pad = n => (n < 10 ? '0' : '') + n;
+  const fmt = n => n >= 100000 ? (n / 1000).toFixed(0) + 'k' : String(Math.round(n));
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const niceMax = v => { const e = Math.pow(10, Math.floor(Math.log10(v))); const m = v / e; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * e; };
+  function h(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  /* 世界时刻 → 钟表时刻（灯星最高时记为正午） */
+  function clockText(t, dayLen) {
+    const f = ((t / dayLen) % 1 + 1) % 1, mins = Math.floor(((f * 24 + 6) % 24) * 60);
+    return pad((mins / 60) | 0) + ':' + pad(mins % 60);
+  }
+  function hms(t) { t = Math.floor(t); return `${pad((t / 3600) | 0)}:${pad(((t / 60) | 0) % 60)}:${pad(t % 60)}`; }
+  function spColor(sp) { const m = sp.mean; return colCss(sp.dom === 0 ? G.algaeColor(m[1]) : G.animalColor(m[2], m[7])); }
+
+  /* 它此刻在做什么：从个体的内部状态读出来，不是动画脚本 */
+  function behaviour(b) {
+    if (b.threat && b.threat.alive) return ['正在逃命', 'rose'];
+    if (b.tgt && b.tgtType === 2 && b.tgt.alive) return ['正在追捕猎物', 'amber'];
+    if (b.tgt && b.tgtType === 1 && b.tgt.alive) return ['正在啃食藻类', ''];
+    if (b.tgt && b.tgtType === 3) return ['正在取食碎屑与菌席', 'violet'];
+    if (b.biteCd > 1.5) return ['刚饱餐一顿，正在消化', 'dim'];
+    if (b.m < b.mmax * 0.4) return ['饥肠辘辘，四处找食物', 'rose'];
+    if (b.m >= b.mmax * 0.96) return ['吃饱了，巡游消化', 'dim'];
+    if (b.age < b.mat) return ['还是幼体，边吃边长', 'dim'];
+    return ['游荡觅食', 'dim'];
+  }
+  const dietName = d => d < 0.38 ? '食藻' : d < 0.62 ? '杂食' : '捕食';
+  const DEATH = ['饿死了', '被捕食了', '寿终正寝'];
+  const A_DEATH = ['耗尽了能量', '被啃食了', '', '活到了寿命的尽头'];
+
+  /* 迷你折线图 */
+  class Spark {
+    constructor(cv, color) { this.cv = cv; this.color = color; }
+    draw(t, v) {
+      const dpr = Math.min(2, root.devicePixelRatio || 1), w = this.cv.clientWidth || 88, hg = this.cv.clientHeight || 20;
+      if (this.cv.width !== Math.round(w * dpr) || this.cv.height !== Math.round(hg * dpr)) { this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(hg * dpr); }
+      const g = this.cv.getContext('2d');
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, hg);
+      const n = v.length, base = hg - 2;
+      if (n < 2) { g.strokeStyle = this.color; g.globalAlpha = 0.35; g.beginPath(); g.moveTo(1.5, base); g.lineTo(w - 1.5, base); g.stroke(); g.globalAlpha = 1; return; }
+      let max = 1; for (let i = 0; i < n; i++) if (v[i] > max) max = v[i];
+      max = niceMax(max * 1.08);
+      const t0 = t[0], span = Math.max(1, t[n - 1] - t0), xs = [];
+      g.beginPath();
+      for (let i = 0; i < n; i++) { const x = 1.5 + (t[i] - t0) / span * (w - 3), y = base - (v[i] / max) * (hg - 6); xs.push(x, y); if (i) g.lineTo(x, y); else g.moveTo(x, y); }
+      g.save(); g.lineTo(w - 1.5, base); g.lineTo(1.5, base); g.closePath();
+      const gr = g.createLinearGradient(0, 0, 0, base); gr.addColorStop(0, this.color); gr.addColorStop(1, this.color);
+      g.globalAlpha = 0.16; g.fillStyle = gr; g.fill(); g.restore();
+      g.strokeStyle = this.color; g.lineWidth = 1.2; g.lineJoin = 'round'; g.globalAlpha = 0.95; g.stroke();
+      g.globalAlpha = 1; g.fillStyle = '#fff'; g.beginPath(); g.arc(xs[(n - 1) * 2], xs[(n - 1) * 2 + 1], 1.7, 0, TAU); g.fill();
+    }
+  }
+
+  class UI {
+    constructor(app) {
+      this.app = app; this.E = app.E;
+      this.tab = 'obs'; this.nEv = 0; this.evShown = 0;
+      this.tHud = 0; this.tObs = 0; this.tSp = 0; this.tLin = 0;
+      this.spRows = new Map(); this.focusSp = null;
+      this.queue = []; this.toastT = 0; this.resetArm = 0;
+      this.sparks = { alg: new Spark($('#sAlg'), '#7fe39a'), herb: new Spark($('#sHerb'), '#8fd3ff'), hun: new Spark($('#sHun'), '#ff9a9a'), egg: new Spark($('#sEgg'), '#ffc878') };
+      this.els = {
+        dayNo: $('#dayNo'), dayTime: $('#dayTime'), dialSun: $('#dialSun'), dialDay: $('#dialDay'),
+        vAlg: $('#vAlg'), vHerb: $('#vHerb'), vHun: $('#vHun'), vEgg: $('#vEgg'), eff: $('#effSpeed'),
+        budgetBar: $('#budgetBar'), budgetLeg: $('#budgetLegend'), budgetTotal: $('#budgetTotal'),
+        obs: $('#tab-obs'), sp: $('#tab-sp'), chr: $('#chronicle'), lineage: $('#lineage'),
+        toast: $('#toast'), tip: $('#tip'), timectl: $('#timectl'), toolctl: $('#toolctl'), left: $('#left'), bottom: $('#bottom'),
+        panel: $('#panel'),
+      };
+      this.build(); this.bind();
+    }
+    setEngine(E) { this.E = E; this.nEv = 0; this.els.chr.innerHTML = ''; this.queue.length = 0; this.toastT = 0; this._obsKey = null; this.app.R.focus = null; this.spRows.clear(); }
+    desc(sp) { return this.E.describe(sp).replace(/[（）]/g, ''); }
+
+    /* ---------- 构建 ---------- */
+    build() {
+      $('#btnPause').innerHTML = ICON.pause;
+      for (const b of this.els.timectl.querySelectorAll('button[data-s]')) b.textContent = '×' + b.dataset.s;
+      for (const b of this.els.toolctl.querySelectorAll('button[data-tool]')) { const k = b.dataset.tool; b.innerHTML = ICON[k]; b.dataset.k = k; }
+      this.els.dialDay.setAttribute('d', 'M51 28A23 23 0 0 1 5 28');
+      this.pools = POOLS.map(([k, name, c]) => {
+        const i = h('i'); i.style.background = c; this.els.budgetBar.appendChild(i);
+        const s = h('span', '', `${name} <b>–</b>`); s.style.setProperty('--c', c); s.title = name; this.els.budgetLeg.appendChild(s);
+        return { k, name, c, bar: i, leg: s.querySelector('b') };
+      });
+    }
+    bind() {
+      const app = this.app;
+      $('#btnPause').addEventListener('click', () => app.togglePause());
+      for (const b of this.els.timectl.querySelectorAll('button[data-s]')) b.addEventListener('click', () => app.setSpeed(Number(b.dataset.s)));
+      for (const b of this.els.toolctl.querySelectorAll('button[data-tool]')) b.addEventListener('click', () => app.setTool(b.dataset.k));
+      for (const b of document.querySelectorAll('.tabs button')) b.addEventListener('click', () => this.showTab(b.dataset.tab));
+      $('#ptoggle').addEventListener('click', () => this.els.panel.classList.toggle('open'));
+      const sl = [['slSun', 'oSun', 'setSun'], ['slCore', 'oCore', 'setCore'], ['slRad', 'oRad', 'setRadiation']];
+      for (const [i, o, fn] of sl) {
+        const inp = $('#' + i), out = $('#' + o);
+        const apply = () => { const v = Number(inp.value); this.E[fn](v); out.textContent = v.toFixed(2); out.classList.toggle('hot', Math.abs(v - 1) > 0.005); };
+        inp.addEventListener('input', apply);
+        inp.parentElement.addEventListener('dblclick', () => { inp.value = 1; apply(); });
+        inp.parentElement.title += '（双击复位）';
+        inp._reset = () => { inp.value = 1; apply(); };
+      }
+      this.sliders = sl.map(([i]) => $('#' + i));
+      $('#btnHelp').addEventListener('click', () => this.help(true));
+      $('#btnHelpClose').addEventListener('click', () => this.help(false));
+      $('#help').addEventListener('click', e => { if (e.target.id === 'help') this.help(false); });
+      $('#btnReset').addEventListener('click', () => {
+        if (this.resetArm > 0) { this.resetArm = 0; $('#btnReset').textContent = '重新创世'; app.genesis((Math.random() * 4294967296) >>> 0); }
+        else { this.resetArm = 3; $('#btnReset').textContent = '确定？会失去这个世界'; }
+      });
+    }
+    help(on) { $('#help').classList.toggle('on', on); }
+
+    /* ---------- 布局 ---------- */
+    applyLayout(mode, inset, cssW) {
+      // 三种布局共用同一组部件：宽屏都挂在左栏；底栏布局并成一排；窄屏在底部堆成三行
+      const L = this.els.left, B = this.els.bottom, CR = $('#ctlrow'), bio = $('.bio'), budget = $('.budget'), tc = this.els.timectl, tl = this.els.toolctl;
+      if (mode === 'side') {
+        if (bio.parentElement !== L) { L.appendChild(bio); L.appendChild(tc); L.appendChild(tl); }
+        if (budget.parentElement !== bio) bio.appendChild(budget);          // 收支条回到种群面板里当最后一行
+      } else {
+        if (tl.parentElement !== CR) { CR.appendChild(tl); CR.appendChild(tc); }
+        if (bio.parentElement !== B) { B.appendChild(bio); B.appendChild(budget); }   // 收支条独立成一块
+      }
+      budget.classList.toggle('glass', mode !== 'side');
+      if (mode !== 'narrow') this.els.panel.classList.remove('open');
+      document.body.classList.toggle('barlayout', mode === 'bar');
+      document.body.classList.toggle('narrowlayout', mode === 'narrow');
+      B.style.left = inset.l + 'px'; B.style.right = inset.r + 'px';
+      this.els.toast.style.left = ((inset.l + cssW - inset.r) * 0.5) + 'px';
+      this.els.toast.style.bottom = ''; this.els.toast.style.top = '';
+    }
+    showTip(x, y, html) { const t = this.els.tip; if (t._h !== html) { t.innerHTML = html; t._h = html; } t.style.left = x + 'px'; t.style.top = y + 'px'; t.classList.add('on'); }
+    hideTip() { this.els.tip.classList.remove('on'); this.els.tip._h = null; }
+    hoverInfo(hit) {
+      const o = hit.obj, sp = (hit.kind === 1 ? this.E.taxZ : this.E.taxA).all[o.sp];
+      if (!sp) return '';
+      if (hit.kind === 1) return `${esc(sp.name)}<i>${dietName(o.diet)} · ${behaviour(o)[0]}</i>`;
+      return `${esc(sp.name)}<i>${o.att ? '附生' : '浮游'}</i>`;
+    }
+    showTab(k) {
+      this.tab = k;
+      for (const b of document.querySelectorAll('.tabs button')) b.classList.toggle('on', b.dataset.tab === k);
+      for (const t of document.querySelectorAll('.tab')) t.classList.toggle('on', t.id === 'tab-' + k);
+      if (k === 'lin') this.drawLineage(true);
+      if (k === 'sp') this.renderSpecies();
+      if (k === 'obs') { this._obsKey = null; this.renderObs(); }
+    }
+
+    /* ---------- 外部动作 ---------- */
+    setTool(k) { for (const b of this.els.toolctl.querySelectorAll('button[data-tool]')) b.classList.toggle('on', b.dataset.k === k); }
+    setSpeedUI() {
+      for (const b of this.els.timectl.querySelectorAll('button[data-s]')) b.classList.toggle('on', !this.app.paused && Number(b.dataset.s) === this.app.speed);
+      $('#btnPause').innerHTML = this.app.paused ? ICON.play : ICON.pause;
+    }
+    toast(text) { this.els.toast.innerHTML = `<span class="k k-${'eco'}">${'提示'}</span>${esc(text)}`; this.els.toast.classList.add('on'); this.toastT = 3.2; }
+
+    /* ---------- 每帧 ---------- */
+    update(dt) {
+      const E = this.E;
+      if (this.resetArm > 0) { this.resetArm -= dt; if (this.resetArm <= 0) $('#btnReset').textContent = '重新创世'; }
+      if (this.toastT > 0) { this.toastT -= dt; if (this.toastT <= 0) this.els.toast.classList.remove('on'); }
+      else if (this.queue.length) { const e = this.queue.shift(); this.els.toast.innerHTML = `<span class="k k-${e.kind}">${KIND[e.kind] || ''}</span>${esc(e.text)}`; this.els.toast.classList.add('on'); this.toastT = Math.min(7, 2.6 + e.text.length * 0.09); }
+      // 编年史：只追加新条目（引擎裁掉旧条目时整体重建）；新事件以浮动提示报幕
+      const ev = E.events;
+      if (ev.length < this.nEv) { this.els.chr.innerHTML = ''; this.nEv = 0; }
+      if (ev.length > this.nEv) {
+        for (let i = this.nEv; i < ev.length; i++) this.els.chr.insertBefore(this.eventRow(ev[i]), this.els.chr.firstChild);
+        const last = ev[ev.length - 1];
+        if (this.queue.length < 3) this.queue.push({ kind: last.kind, text: last.text });
+        this.nEv = ev.length;
+      }
+
+      this.tHud += dt;
+      if (this.tHud >= 0.2) { this.tHud = 0; this.renderHud(); }
+      if (E.stats) {
+        if (this.tab === 'obs') { this.tObs += dt; if (this.tObs >= 0.22) { this.tObs = 0; this.renderObs(); } }
+        else if (this.tab === 'sp') { this.tSp += dt; if (this.tSp >= 0.7) { this.tSp = 0; this.renderSpecies(); } }
+        else if (this.tab === 'lin') { this.tLin += dt; if (this.tLin >= 1.2) { this.tLin = 0; this.drawLineage(false); } }
+      }
+    }
+    eventRow(e) {
+      const li = h('li', '', `<span class="when">第${e.day}日 ${clockText(e.t, this.E.P.dayLen)}</span><div><span class="k k-${e.kind}">${KIND[e.kind] || ''}</span>${esc(e.text)}</div>`);
+      return li;
+    }
+
+    renderHud() {
+      const E = this.E, s = E.stats; if (!s) return;
+      const el = this.els;
+      el.dayNo.textContent = '第 ' + s.day + ' 日';
+      el.dayTime.textContent = clockText(s.t, E.P.dayLen);
+      const f = ((s.t / E.P.dayLen) % 1 + 1) % 1, ang = (f * 24 + 6) / 24 * TAU - Math.PI / 2;
+      el.dialSun.setAttribute('cx', (28 + 23 * Math.cos(ang)).toFixed(2)); el.dialSun.setAttribute('cy', (28 + 23 * Math.sin(ang)).toFixed(2));
+      el.dialSun.style.opacity = (0.35 + 0.65 * s.sun).toFixed(2);
+      this.setText(el.vAlg, fmt(s.nA)); this.setText(el.vHerb, fmt(s.herb + s.omni)); this.setText(el.vHun, fmt(s.hunters)); this.setText(el.vEgg, fmt(s.nEggs));
+      const H = E.hist;
+      this.tSlow = !this.tSlow;                      // 曲线与收支条隔次刷新
+      if (this.tSlow) {
+        const herb = H.ani.map((v, i) => v - H.hun[i]);
+        this.sparks.alg.draw(H.t, H.alg); this.sparks.herb.draw(H.t, herb); this.sparks.hun.draw(H.t, H.hun); this.sparks.egg.draw(H.t, H.egg);
+        this.drawBudget(s);
+      }
+      const app = this.app, eff = app.eff * app.speed;
+      let txt = '实时', warn = false;
+      if (app.paused) txt = '已暂停';
+      else if (app.speed === 1) { txt = eff > 0.97 ? '实时' : `${eff.toFixed(1)}×`; warn = eff <= 0.97; }
+      else { txt = `${eff.toFixed(1)}×`; warn = eff < app.speed * 0.93; }
+      this.setText(el.eff, txt); el.eff.classList.toggle('slow', warn);
+    }
+    setText(el, s) { if (el._t !== s) { el._t = s; el.textContent = s; } }
+    drawBudget(s) {
+      const v = { dis: s.dis, alg: s.alg, ani: s.ani, other: s.egg + s.car + s.pel, det: s.det, benth: s.mat + s.sed, core: s.core };
+      const tot = s.total || 1;
+      for (const p of this.pools) {
+        const f = Math.max(0, v[p.k]) / tot;
+        p.bar.style.width = (f * 100).toFixed(2) + '%';
+        this.setText(p.leg, (f * 100).toFixed(f < 0.095 ? 1 : 0) + '%');
+      }
+      const dev = (s.total - this.E.P.totalNut) / this.E.P.totalNut * 100;
+      this.setText(this.els.budgetTotal, Math.abs(dev) < 0.05 ? '守恒' : `偏差 ${dev > 0 ? '+' : ''}${dev.toFixed(2)}%`);
+    }
+
+    /* ---------- 观察 ---------- */
+    renderObs() {
+      const E = this.E, sel = E.selRef;
+      if (!E.stats) return;
+      let key, html;
+      if (!sel) { key = 'ov' + Math.floor(E.time); html = this.overview(); }
+      else if (E.selKind === 3) { key = 'sm' + Math.floor(E.time * 2) + ':' + sel.x.toFixed(0) + ':' + sel.y.toFixed(0); html = this.sampleCard(sel); }
+      else if (E.selKind === 2) { key = 'al' + Math.floor(E.time * 4) + ':' + (sel.alive ? 1 : 0); html = this.algaCard(sel); }
+      else { key = 'an' + Math.floor(E.time * 4) + ':' + (sel.alive ? 1 : 0); html = this.animalCard(sel); }
+      if (key === this._obsKey) return;
+      this._obsKey = key;
+      this.els.obs.innerHTML = html;
+      this.els.obs.onclick = e => { const t = e.target.closest('[data-sp]'); if (t) this.toggleFocus(...t.dataset.sp.split(':').map(Number)); };
+    }
+    overview() {
+      const E = this.E, s = E.stats, d = E.deaths;
+      const rows = [
+        ['运行', `第 ${s.day} 日 · ${hms(s.t)}`],
+        ['生命', `<b>${fmt(s.nA)}</b> 藻 · <b>${s.nZ}</b> 动物（植食杂食 ${s.herb + s.omni} / 捕食 ${s.hunters}）· 休眠卵 ${s.nEggs}`],
+        ['物种', `藻 ${s.spA} · 动物 ${s.spZ}`],
+        ['水体', `平均流速 ${s.meanV.toFixed(2)} · 透光层养分 ${s.topNut.toFixed(3)}`],
+        ['地核', `储备 ${s.core.toFixed(0)} · 热泉累计放出 ${E.W.ventTot.toFixed(0)} · 沉积物回流 ${E.W.buriedTot.toFixed(0)}`],
+        ['累计', `藻被啃食 ${fmt(d.algGrazed)} · 动物被捕食 ${d.zooPred} · 饿死 ${d.zooStarve} · 衰老 ${d.zooAge}`],
+      ].map(([k, v]) => `<span>${k}</span><b>${v}</b>`).join('');
+      const last = E.events.slice(-3).reverse().map(e => `<div class="sub">${esc(e.text)}</div>`).join('');
+      return `<div class="card"><h2><i class="dot" style="background:#7fe8d0;color:#7fe8d0"></i>方舟近况</h2>
+        <div class="hint">在<b>水里拖动</b>掀起水流；<b>点一下生物</b>看它的一生；<b>点一下空处</b>取一份水样。左侧换工具，右侧调环境。</div>
+        <div class="kv">${rows}</div><div class="sec">最近</div>${last}</div>`;
+    }
+    sampleCard(sm) {
+      const E = this.E, s = E.stats, light = sm.light;
+      const m = (name, val, max, txt, c) => `<div class="meter"><span>${name}</span><div class="bar"><i style="width:${(Math.min(1, Math.max(0, val / max)) * 100).toFixed(1)}%;--c:${c || 'var(--mint)'}"></i></div><b>${txt}</b></div>`;
+      let read = [];
+      if (light > 0.45 && sm.nut > 0.12) read.push('光足、养分也足：藻类在这里分裂得最快。');
+      else if (light > 0.45 && sm.nut <= 0.05) read.push('光线充足，但溶解养分已被吸干：藻类在这里只能靠储备过活。');
+      else if (light > 0.45) read.push('光线充足，养分不多：藻类长得慢，但有得吃。');
+      else if (light > 0.03) read.push('微光层：能进行一点光合作用，捕食者在这里视力很差。');
+      else if (sm.nut > 0.25) read.push('黑暗而肥沃的深层水：对流会把这里的养分带上去。');
+      else read.push('黑暗的深水。');
+      if (sm.speed > 5) read.push('水流湍急。');
+      else if (sm.speed < 0.6) read.push('水几乎是静止的。');
+      if (sm.mat > 0.2 || sm.sed > 0.2) read.push('脚下有菌席与沉积物，是碎屑食者的粮仓。');
+      if (sm.T > 3) read.push('这里很暖。');
+      if (sm.T < -1) read.push('这里很凉。');
+      return `<div class="card"><h2><i class="dot" style="background:#8fd3ff;color:#8fd3ff"></i>水样</h2>
+        <div class="sub">第 ${s.day} 日 ${clockText(s.t, E.P.dayLen)} · 距水面 ${(sm.depth * 100).toFixed(0)}%（自上而下）</div>
+        ${m('光照', light, 1, light.toFixed(2), '#ffe2a0')}
+        ${m('水温', Math.abs(sm.T), 9, (sm.T > 0 ? '+' : '') + sm.T.toFixed(1), sm.T > 0 ? '#ff9a4a' : '#8fd3ff')}
+        ${m('溶解养分', sm.nut, 1, sm.nut.toFixed(3), '#4f7fd9')}
+        ${m('碎屑', sm.det, 1, sm.det.toFixed(3), '#b07a4a')}
+        ${m('流速', sm.speed, 12, sm.speed.toFixed(2), '#7fe8d0')}
+        <div class="sec">读数</div><div class="hint">${read.map(esc).join('<br>')}</div>
+        <div class="sec">提示</div><div class="hint">点亮的地方会留一个标记。切换到「播撒」工具，在这里点一下就能喂一团养分。</div></div>`;
+    }
+    genesBlock(g, mean, names) {
+      let out = '';
+      for (let i = 0; i < names.length; i++) {
+        const v = Math.max(0, Math.min(1, g[i])), mk = Math.max(0, Math.min(1, mean[i]));
+        out += `<span>${names[i]}</span><div class="bar"><i style="width:${(v * 100).toFixed(1)}%"></i><u style="left:${(mk * 100).toFixed(1)}%"></u></div>`;
+      }
+      return out;
+    }
+    animalCard(b) {
+      const E = this.E, sp = E.taxZ.all[b.sp], c = spColor(sp), dl = E.P.dayLen;
+      const dead = !b.alive;
+      const head = `<div class="card"><h2 data-sp="1:${sp.id}" title="点击聚焦这个物种"><i class="dot" style="background:${c};color:${c}"></i>${esc(sp.name)}</h2>
+        <div class="sub">个体 #${b.id} · 第 ${b.gen} 代 · 生于第 ${Math.floor(b.born / dl) + 1} 日${b.kids ? ` · 已有 ${b.kids} 个后代` : ''} · ${dietName(b.diet)}</div>`;
+      if (dead) {
+        const why = DEATH[E.selCause] || '死了';
+        return head + `<div class="dead">它${why}。身体沉向海底，成为别人的食物——物质一点没少。</div>
+          <div class="sec">它留下的基因</div><div class="genes">${this.genesBlock(b.g, sp.mean, G.ANIMAL_GENES)}<div class="diet"><span>食藻</span><span>杂食</span><span>捕食</span></div></div>
+          <div class="hint" style="margin-top:12px">点别处重新选取，或点标题聚焦它的同类。</div></div>`;
+      }
+      const st = behaviour(b);
+      const body = `<div class="state ${st[1]}">${st[0]}</div>
+        <div class="meter"><span>体能</span><div class="bar"><i style="width:${(Math.min(1, b.m / b.mmax) * 100).toFixed(1)}%;--c:${st[1] === 'rose' ? 'var(--rose)' : st[1] === 'amber' ? 'var(--amber)' : 'var(--mint)'}"></i></div><b>${(b.m / b.mmax * 100).toFixed(0)}%</b></div>
+        <div class="kv">
+          <span>年龄</span><b>${b.age.toFixed(0)} s <i>/ 寿命约 ${b.life.toFixed(0)} s</i></b>
+          <span>体长</span><b>半径 ${b.rNow.toFixed(2)} <i>（成体 ${b.a.toFixed(1)}）</i></b>
+          <span>体重</span><b>${b.m.toFixed(1)} <i>/ ${b.mmax.toFixed(1)}</i></b>
+          <span>速度</span><b>${Math.hypot(b.vx, b.vy).toFixed(1)} <i>/ 最高 ${b.vmax.toFixed(1)}</i></b>
+        </div>
+        <div class="sec">基因 <span style="letter-spacing:0;color:var(--ink-3)">竖线 = 同种均值</span></div>
+        <div class="genes">${this.genesBlock(b.g, sp.mean, G.ANIMAL_GENES)}<div class="diet"><span>食藻</span><span>杂食</span><span>捕食</span></div></div>
+        <div class="sec">提示</div><div class="hint">它的孩子会带着轻微突变的基因；「谱系」页能看到它的物种从哪里分出来。</div></div>`;
+      return head + body;
+    }
+    algaCard(a) {
+      const E = this.E, sp = E.taxA.all[a.sp], c = spColor(sp), dl = E.P.dayLen;
+      const head = `<div class="card"><h2 data-sp="0:${sp.id}" title="点击聚焦这个物种"><i class="dot" style="background:${c};color:${c}"></i>${esc(sp.name)}</h2>
+        <div class="sub">个体 · 第 ${a.gen} 代 · 生于第 ${Math.floor(a.born / dl) + 1} 日 · ${a.att ? '附生在内壁上' : '悬浮在水中'}</div>`;
+      if (!a.alive) return head + `<div class="dead">它${A_DEATH[E.selCause] || '死了'}。身体化成了周围的碎屑与溶解养分。</div>
+        <div class="sec">它的基因</div><div class="genes">${this.genesBlock(a.g, sp.mean, G.ALGAE_GENES)}</div></div>`;
+      let st = '随波逐流', cls = 'dim';
+      if (a.res >= 1 && a.en >= 1) { st = '攒够了，即将分裂'; cls = ''; }
+      else if (a.res >= 1) { st = '养分已满，还在等光'; cls = 'amber'; }
+      else if (a.en >= 1) { st = '能量已满，还在找养分'; cls = 'violet'; }
+      else if (a.att) { st = '附生在壁上，慢慢生长'; cls = ''; }
+      const I = a.c >= 0 ? E.W.irrW[a.c] + E.W.irrC[a.c] : 0;
+      return head + `<div class="state ${cls}">${st}</div>
+        <div class="meter"><span>能量</span><div class="bar"><i style="width:${(Math.min(1, a.en) * 100).toFixed(1)}%;--c:#ffe2a0"></i></div><b>${a.en.toFixed(2)}</b></div>
+        <div class="meter"><span>养分</span><div class="bar"><i style="width:${(Math.max(0, Math.min(1, a.res)) * 100).toFixed(1)}%;--c:#4f7fd9"></i></div><b>${a.res.toFixed(2)}</b></div>
+        <div class="kv">
+          <span>年龄</span><b>${a.age.toFixed(0)} s <i>/ 寿命 ${E.P.algLife} s</i></b>
+          <span>大小</span><b>半径 ${a.r.toFixed(2)}</b>
+          <span>此处光照</span><b>${I.toFixed(2)}</b>
+        </div>
+        <div class="sec">基因 <span style="letter-spacing:0;color:var(--ink-3)">竖线 = 同种均值</span></div>
+        <div class="genes">${this.genesBlock(a.g, sp.mean, G.ALGAE_GENES)}</div>
+        <div class="sec">提示</div><div class="hint">能量与养分是两笔独立的账：都攒满才会一分为二。子代带着轻微突变的基因。</div></div>`;
+    }
+    toggleFocus(dom, id) {
+      const R = this.app.R, cur = R.focus;
+      if (cur && cur.dom === dom && cur.id === id) R.focus = null; else R.focus = { dom, id };
+      this.focusSp = R.focus;
+      this._obsKey = null; this.renderObs();
+      if (this.tab === 'sp') this.renderSpecies();
+    }
+
+    /* ---------- 物种 ---------- */
+    spRow(sp, gone) {
+      let r = this.spRows.get(sp);
+      const c = spColor(sp), foc = this.app.R.focus;
+      if (!r) {
+        r = h('div', 'sprow', `<i class="dot"></i><div><div class="nm"></div><div class="ds"></div></div><div class="ct"><b></b><i></i></div>`);
+        r.firstChild.style.background = c; r.firstChild.style.color = c;
+        r._nm = $('.nm', r); r._ds = $('.ds', r); r._ct = $('.ct b', r); r._pk = $('.ct i', r);
+        r.addEventListener('click', () => { if (!r._gone) this.toggleFocus(sp.dom, sp.id); });
+        this.spRows.set(sp, r);
+      }
+      r._gone = gone; r.classList.toggle('gone', gone);
+      r.classList.toggle('on', !!foc && foc.dom === sp.dom && foc.id === sp.id);
+      this.setText(r._nm, sp.name);
+      this.setText(r._ds, this.desc(sp));
+      this.setText(r._ct, gone ? '0' : String(sp.count));
+      this.setText(r._pk, gone ? `存续 ${Math.max(1, Math.round(sp.died - sp.born))} 秒` : `峰值 ${sp.peak}`);
+      return r;
+    }
+    renderSpecies() {
+      const E = this.E, el = this.els.sp, foc = this.app.R.focus;
+      const kids = [];
+      // 聚焦详情
+      if (foc) {
+        const tax = foc.dom === 0 ? E.taxA : E.taxZ, sp = tax.all[foc.id];
+        if (sp) {
+          const par = sp.parent >= 0 ? tax.all[sp.parent] : null, names = foc.dom === 0 ? G.ALGAE_GENES : G.ANIMAL_GENES;
+          kids.push(h('div', 'card', `<h2><i class="dot" style="background:${spColor(sp)};color:${spColor(sp)}"></i>${esc(sp.name)}<span class="focusTip">其余个体已调暗</span></h2>
+            <div class="sub">第 ${sp.id + 1} 号${foc.dom === 0 ? '藻类' : '动物'}谱系 · 生于第 ${Math.floor(sp.born / E.P.dayLen) + 1} 日${par ? ` · 母种「${esc(par.name)}」` : ' · 方舟火种'}<br>${this.desc(sp)} · 现存 ${sp.count} · 峰值 ${sp.peak}</div>
+            <div class="sec">物种的平均基因</div><div class="genes">${this.genesBlock(sp.mean, new Float32Array(names.length).map(() => 0), names).replace(/<u[^>]*><\/u>/g, '')}</div>
+            <div style="margin-top:12px;display:flex;gap:8px"><button class="link" id="btnUnfocus">取消聚焦</button></div>`));
+        }
+      }
+      const wrap = h('div');
+      for (const tax of [E.taxA, E.taxZ]) {
+        const live = tax.live.slice().sort((a, b) => b.count - a.count);
+        wrap.appendChild(h('div', 'sec', (tax.dom === 0 ? '藻类' : '动物') + ` · ${live.length}`));
+        for (const sp of live) wrap.appendChild(this.spRow(sp, false));
+        const gone = tax.all.filter(s => s.est && s.count === 0).sort((a, b) => b.died - a.died).slice(0, 8);
+        if (gone.length) { wrap.appendChild(h('div', 'sec', '已灭绝')); for (const sp of gone) wrap.appendChild(this.spRow(sp, true)); }
+      }
+      kids.push(wrap);
+      el.innerHTML = ''; for (const k of kids) el.appendChild(k);
+      const un = $('#btnUnfocus'); if (un) un.addEventListener('click', () => { this.app.R.focus = null; this.renderSpecies(); this._obsKey = null; });
+    }
+
+    /* ---------- 谱系 ---------- */
+    drawLineage(force) {
+      const E = this.E, cv = this.els.lineage, P = E.P;
+      const nA = E.taxA.all.length, nZ = E.taxZ.all.length;
+      const hg = Math.max(200, Math.min(640, 54 + nA * 9 + nZ * 13 + 34)), wid = cv.parentElement.clientWidth - 30;
+      if (wid < 40) return;
+      const dpr = Math.min(2, root.devicePixelRatio || 1);
+      if (cv.width !== Math.round(wid * dpr) || cv.height !== Math.round(hg * dpr)) { cv.width = Math.round(wid * dpr); cv.height = Math.round(hg * dpr); cv.style.height = hg + 'px'; }
+      const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, wid, hg);
+      const now = Math.max(P.dayLen * 0.5, E.time), X = t => 6 + (t / now) * (wid - 14);
+      const x0 = 6, x1 = wid - 8;
+      // 昼夜刻度
+      g.font = '10px ' + getComputedStyle(document.body).fontFamily; g.textBaseline = 'top';
+      const days = now / P.dayLen, labEvery = Math.max(1, Math.ceil(days * 46 / (wid - 14))), nightPx = 0.5 * P.dayLen / now * (wid - 14);
+      if (nightPx >= 5) for (let d = 0; (d + 0.5) * P.dayLen < now; d++) {      // 每天的后半夜涂一层底色
+        g.fillStyle = 'rgba(160,190,230,0.05)'; g.fillRect(X((d + 0.5) * P.dayLen), 8, nightPx, hg - 34);
+      }
+      g.fillStyle = 'rgba(160,180,200,0.55)';
+      for (let d = 0; d < days; d += labEvery) { const x = X(d * P.dayLen) + 4; g.fillText('第' + (d + 1) + '日', x, hg - 16); if (x + 34 > x1) break; }
+      const lanes = (tax, top, lh, lab, colFn) => {
+        g.fillStyle = 'rgba(160,180,200,0.7)'; g.font = '600 9px ' + getComputedStyle(document.body).fontFamily;
+        g.fillText(lab, x0, top - 11); g.font = '10px ' + getComputedStyle(document.body).fontFamily;
+        const all = tax.all;
+        const yOf = sp => top + (sp.id + 0.5) * lh;
+        // 亲本连线
+        g.strokeStyle = 'rgba(200,220,240,0.28)'; g.lineWidth = 1;
+        for (const sp of all) { if (sp.parent < 0) continue; const par = all[sp.parent]; if (!par) continue; const x = X(sp.born); g.beginPath(); g.moveTo(x, yOf(par)); g.lineTo(x, yOf(sp)); g.stroke(); g.fillStyle = 'rgba(200,220,240,0.5)'; g.beginPath(); g.arc(x, yOf(par), 1.5, 0, TAU); g.fill(); }
+        for (const sp of all) {
+          const y = yOf(sp), a = sp.born, b = sp.count > 0 ? now : Math.min(now, sp.died), c = colFn(sp);
+          const lw = Math.min(lh * 0.72, 1.5 + Math.log2(sp.peak + 1) * 0.95) * (sp.est ? 1 : 0.55);
+          g.globalAlpha = sp.est ? 1 : 0.38;
+          g.strokeStyle = c; g.lineWidth = lw; g.lineCap = 'round';
+          g.beginPath(); g.moveTo(X(a), y); g.lineTo(Math.max(X(a) + 1.2, X(b)), y); g.stroke();
+          g.globalAlpha = 1;
+          if (sp.count > 0) { g.fillStyle = '#fff'; g.beginPath(); g.arc(X(now), y, 1.8, 0, TAU); g.fill(); }
+        }
+        return yOf;
+      };
+      const topA = 20, lhA = nA ? Math.min(13, (hg - 34 - topA) / (nA + nZ * 1.3 + 1)) : 0;
+      const topZ = topA + nA * lhA + 26, lhZ = nZ ? Math.min(17, (hg - 34 - topZ) / nZ) : 0;
+      lanes(E.taxA, topA, lhA, '藻类', sp => spColor(sp));
+      lanes(E.taxZ, topZ, lhZ, '动物', sp => spColor(sp));
+      g.fillStyle = 'rgba(127,232,208,0.5)'; g.fillRect(X(now) - 0.5, 8, 1, hg - 34);
+    }
+  }
+  G.UI = UI;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+/* 生命方舟 · Genesis — 启动与主循环
+ * 模拟以固定步长推进；每帧给模拟一个计算时间预算，超了就少推几步，并把真实的推进速度显示出来。
+ * 渲染在两步之间做位置插值。所有输入都在这里转成对引擎公开接口的调用。
+ */
+(function () {
+  'use strict';
+  const G = window.Genesis;
+  const $ = s => document.querySelector(s);
+  const canvas = $('#view'), boot = $('#boot');
+  const R = 100;
+  const app = {
+    E: null, R: null, ui: null,
+    speed: 1, paused: false, tool: 'stir', eff: 1,
+    perf: { sim: 0, draw: 0, ui: 0, frame: 16.7, ticks: 0 },
+    quality: 1, simBudget: 9,
+  };
+  window.GenesisApp = app;
+
+  /* ---------- 世界 ---------- */
+  function genesis(seed) {
+    app.seed = (seed >>> 0) || ((Math.random() * 4294967296) >>> 0) || 1;
+    const E = app.E = new G.Engine({ seed: app.seed });
+    if (!app.R) app.R = new G.Renderer(canvas, E);
+    app.R.E = E; app.R.reset();
+    app.sample = null; app.acc = 0; app.done = 0; app.real = 0;
+    if (app.ui) { app.ui.setEngine(E); for (const i of app.ui.sliders) i._reset(); app.ui.setSpeedUI(); }
+    $('#helpSeed').textContent = '世界种子 ' + app.seed;
+    layout();
+  }
+  app.genesis = genesis;
+
+  /* ---------- 布局：宽屏左栏 + 右面板；窄屏底栏 ---------- */
+  function layout() {
+    const W = window.innerWidth, H = window.innerHeight;
+    let mode, inset;
+    if (W > 1240) { mode = 'side'; inset = { l: 276, r: 360, t: 78, b: 22 }; }
+    else if (W > 900) { mode = 'bar'; inset = { l: 12, r: 352, t: 80, b: 84 }; }
+    else { mode = 'narrow'; inset = { l: 8, r: 8, t: 74, b: 128 }; }
+    app.R.resize(W, H, Math.min(2, window.devicePixelRatio || 1), app.quality);
+    app.R.layout(inset);
+    app.ui.applyLayout(mode, inset, W);
+    app.mode = mode;
+  }
+
+  /* ---------- 时间 ---------- */
+  function setSpeed(s) {
+    app.speed = s; if (s > 0) app.paused = false;
+    app.ui.setSpeedUI();
+  }
+  app.setSpeed = setSpeed;
+  app.togglePause = function () { app.paused = !app.paused; app.ui.setSpeedUI(); };
+  app.setTool = function (k) {
+    app.tool = k; canvas.classList.toggle('tool-feed', k === 'feed');
+    app.ui.setTool(k);
+    if (k === 'feed') app.ui.toast('播撒模式：点击或拖动，从地核储备里放出养分');
+  };
+
+  /* ---------- 选取 / 取样 / 播撒 ---------- */
+  function clearSel() { app.E.select(0, null); app.sample = null; app.R.marker.k = 0; app.ui._obsKey = null; }
+  function pickAt(px, py) {
+    const w = app.R.screenToWorld(px, py), E = app.E;
+    if (w.x * w.x + w.y * w.y > R * R) { clearSel(); return; }
+    const hit = E.pick(w.x, w.y, Math.max(2.2, 9 / app.R.base));
+    if (hit) { E.select(hit.kind, hit.obj); app.sample = null; app.R.marker.k = 0; }
+    else {
+      const sm = E.sample(w.x, w.y); if (!sm) return;
+      app.sample = sm; E.select(3, sm);
+      app.R.marker.x = w.x; app.R.marker.y = w.y; app.R.marker.k = 1;
+    }
+    app.ui._obsKey = null; app.ui.showTab('obs'); app.ui.renderObs();
+  }
+  function feedAt(px, py) {
+    const w = app.R.screenToWorld(px, py);
+    if (w.x * w.x + w.y * w.y > (R - 2) * (R - 2)) return;
+    if (!app.E.feed(w.x, w.y, 30)) app.ui.toast('地核储备不足，暂时没有多余的养分可以播撒');
+  }
+  function pan(dx, dy) {
+    const cam = app.R.cam; if (cam.zoom <= 1) return;
+    cam.x -= dx; cam.y += dy; app.R.clampCam();
+  }
+
+  /* ---------- 指针 ---------- */
+  const pts = new Map();
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => {
+    if (e.button !== 0 && e.button !== 2) return;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    canvas.setPointerCapture(e.pointerId);
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 1) drag = { id: e.pointerId, px: e.clientX, py: e.clientY, moved: 0, pan: e.button === 2 || e.shiftKey, lastT: performance.now(), lastFeed: 0 };
+    else if (drag) { drag.moved = 99; drag.pan = false; }
+    app.R.hover = null; app.ui.hideTip();
+  });
+  canvas.addEventListener('pointermove', e => {
+    app.pointer = { x: e.clientX, y: e.clientY };
+    const p = pts.get(e.pointerId); if (!p) return;
+    if (pts.size === 2 && drag) {
+      // 双指缩放
+      const [a, b] = [...pts.values()], other = a === p ? b : a;
+      const d0 = Math.hypot(a.x - b.x, a.y - b.y);
+      p.x = e.clientX; p.y = e.clientY;
+      const d1 = Math.hypot(p.x - other.x, p.y - other.y);
+      if (d0 > 0 && d1 > 0) app.R.zoomAt((p.x + other.x) / 2, (p.y + other.y) / 2, d1 / d0);
+      return;
+    }
+    if (!drag || drag.id !== e.pointerId) { p.x = e.clientX; p.y = e.clientY; return; }
+    const now = performance.now(), dtm = Math.max(8, now - drag.lastT) / 1000;
+    const dx = e.clientX - drag.px, dy = e.clientY - drag.py;
+    drag.moved += Math.hypot(dx, dy);
+    if (drag.moved > 4) {
+      canvas.classList.add('dragging');
+      if (drag.pan) pan(dx / app.R.base, dy / app.R.base);
+      else if (app.tool === 'stir') {
+        // 指针的速度（世界单位/秒）按比例变成一处速度冲量；每次最多注入 28（常态流速的十倍左右），搅出可见的漩涡而不至于把整滴水打翻
+        const w0 = app.R.screenToWorld(drag.px, drag.py), w1 = app.R.screenToWorld(e.clientX, e.clientY);
+        let vx = (w1.x - w0.x) / dtm * 0.11, vy = (w1.y - w0.y) / dtm * 0.11;
+        const sp = Math.hypot(vx, vy), lim = 28;
+        if (sp > lim) { vx *= lim / sp; vy *= lim / sp; }
+        app.E.stir(w1.x, w1.y, vx, vy);
+        app.R.stir.x = w1.x; app.R.stir.y = w1.y; app.R.stir.k = 1;
+      } else if (now - drag.lastFeed > 260) { feedAt(e.clientX, e.clientY); drag.lastFeed = now; drag.fed = true; }
+    }
+    drag.px = e.clientX; drag.py = e.clientY; drag.lastT = now;
+    p.x = e.clientX; p.y = e.clientY;
+  });
+  function endPointer(e, cancelled) {
+    pts.delete(e.pointerId);
+    if (drag && drag.id === e.pointerId) {
+      canvas.classList.remove('dragging');
+      if (!cancelled && drag.moved < 5 && !drag.pan) { if (app.tool === 'feed') feedAt(e.clientX, e.clientY); else pickAt(e.clientX, e.clientY); }
+      drag = null;
+    }
+  }
+  canvas.addEventListener('pointerup', e => endPointer(e, false));
+  canvas.addEventListener('pointercancel', e => endPointer(e, true));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    app.R.zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * (e.ctrlKey ? 0.009 : 0.0014)));
+  }, { passive: false });
+  canvas.addEventListener('dblclick', e => {
+    const z = app.R.cam.zoom > 1.5 ? 1 / app.R.cam.zoom : 2.2;
+    app.R.zoomAt(e.clientX, e.clientY, z);
+  });
+  canvas.addEventListener('pointerleave', () => { app.pointer = null; app.R.hover = null; app.ui.hideTip(); });
+
+  window.addEventListener('keydown', e => {
+    const t = e.target;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+    const helpOn = $('#help').classList.contains('on');
+    if (helpOn) { if (e.key === 'Escape' || e.key === 'h' || e.key === 'H' || e.key === '?') { app.ui.help(false); e.preventDefault(); } return; }
+    switch (e.key) {
+      case ' ': if (t && t.tagName === 'BUTTON') t.blur(); app.togglePause(); e.preventDefault(); break;
+      case '1': setSpeed(1); break;
+      case '2': setSpeed(4); break;
+      case '3': setSpeed(16); break;
+      case 's': case 'S': app.setTool('stir'); break;
+      case 'f': case 'F': app.setTool('feed'); break;
+      case 'h': case 'H': case '?': app.ui.help(true); break;
+      case 'Escape': if (app.mode === 'narrow' && $('#panel').classList.contains('open')) $('#panel').classList.remove('open'); else clearSel(); break;
+      default: return;
+    }
+  });
+
+  /* ---------- 自适应渲染分辨率 ---------- */
+  let emaFrame = 16.7, lastQualityCheck = 0;
+  // 模拟预算的上限。渲染吃紧时降分辨率；模拟吃紧、帧还是长（多半是机器过热降频）时主动少做一步，先把帧率稳住，
+  // 实际速度如实显示。恢复时缓慢回升，并且在一段时间内记得刚才撑不住的上限，避免来回抖动
+  let simCap = 10, capCeil = 10, capHold = 0, longT = 0;
+  function watchPerformance(now) {
+    emaFrame += (Math.min(100, app.lastDt * 1000) - emaFrame) * 0.05;
+    if (now - lastQualityCheck < 2500) return;
+    lastQualityCheck = now;
+    const S = app.perf.sim, B = app.simBudget || 9;
+    if (emaFrame > 26 && S < B * 0.7 && app.quality > 0.6) { app.quality = Math.max(0.6, app.quality - 0.15); layout(); }
+    else if (emaFrame > 21 && S > B * 0.8) {
+      if (++longT >= 2 && simCap > 5) { simCap -= 2; capCeil = simCap; capHold = now + 30000; longT = 0; }
+    } else if (emaFrame < 17.6) {
+      longT = 0;
+      if (now > capHold) capCeil = 10;
+      if (simCap < capCeil) simCap = Math.min(capCeil, simCap + 0.5);
+    }
+  }
+
+  /* ---------- 主循环 ---------- */
+  let last = performance.now(), acc = 0, frameNo = 0;
+  let errors = 0;
+  function frame(now) {
+    requestAnimationFrame(frame);                 // 先登记下一帧：单帧出错不会让世界停下
+    try { tick(now); errors = 0; }
+    catch (err) { if (++errors === 1) console.error(err); if (errors > 90) { boot.classList.add('err'); boot.textContent = '方舟遇到了错误，已停止。\n\n' + (err && err.message || err); throw err; } }
+  }
+  function tick(now) {
+    const dtReal = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+    if (app.glLost) return;                                       // 图形上下文丢失期间世界暂停，恢复后从原处继续
+    app.lastDt = dtReal;
+    const E = app.E, dt = E.P.tick, Rd = app.R;
+    const t0 = performance.now();
+    let n = 0;
+    if (!app.paused) {
+      acc += dtReal * app.speed;
+      const budget = app.simBudget = Math.min(simCap, Math.max(3, dtReal * 1000 * 0.55));
+      const maxN = Math.min(64, Math.ceil(dtReal * app.speed / dt) + 2);
+      while (acc >= dt && n < maxN) {
+        E.step(); acc -= dt; n++;
+        if (n >= 1 && performance.now() - t0 > budget) { acc = Math.min(acc, dt); break; }   // 预算用完：放弃积压，而不是越欠越多（每步都查，重载时不至于一帧连做三四步）
+      }
+      if (acc > dt * 4) acc = dt * 4;
+    }
+    const simMs = performance.now() - t0;
+    const t1 = performance.now();
+    Rd.draw(dtReal, Math.min(1, acc / dt), n * dt);
+    const t2 = performance.now();
+    app.ui.update(dtReal);
+    const t3 = performance.now();
+    // 有效速度：每半秒结算一次
+    app.done += n * dt; app.real += dtReal;
+    if (app.real >= 0.5) { const e = Math.min(1, app.done / app.real / app.speed); app.eff += (e - app.eff) * (app.eff > e ? 0.6 : 0.25); app.done = 0; app.real = 0; }
+    const P = app.perf;
+    P.sim += (simMs - P.sim) * 0.05; P.draw += (t2 - t1 - P.draw) * 0.05; P.ui += (t3 - t2 - P.ui) * 0.05; P.frame += (dtReal * 1000 - P.frame) * 0.05; P.ticks = n;
+    hover(frameNo);
+    watchPerformance(now);
+    frameNo++;
+  }
+  function hover(no) {
+    const p = app.pointer, Rd = app.R;
+    if (!p || drag || (no & 3) !== 0) return;
+    const w = Rd.screenToWorld(p.x, p.y);
+    if (w.x * w.x + w.y * w.y > R * R) { if (Rd.hover) { Rd.hover = null; app.ui.hideTip(); } return; }
+    const hit = app.E.pick(w.x, w.y, Math.max(2.2, 9 / Rd.base));
+    if (hit !== (Rd.hover && Rd.hover.obj)) { Rd.hover = hit ? { kind: hit.kind, obj: hit.obj } : null; if (!hit) app.ui.hideTip(); }
+    if (hit) app.ui.showTip(p.x, p.y, app.ui.hoverInfo(hit));
+  }
+
+  /* ---------- 启动 ---------- */
+  function start() {
+    try {
+      const q = new URLSearchParams(location.search);
+      app.ui = new G.UI(app);
+      genesis(Number(q.get('seed') || 0) || undefined);
+      if (q.get('speed')) setSpeed(Number(q.get('speed')) || 1);
+      window.addEventListener('resize', layout);
+      // 显卡驱动重置、系统休眠醒来都可能让 WebGL 上下文丢失：接住它，恢复后重建渲染器，模拟状态原样保留
+      canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); app.glLost = true; boot.classList.remove('off', 'err'); boot.textContent = '画面正在恢复…'; });
+      canvas.addEventListener('webglcontextrestored', () => {
+        try { const cam = app.R.cam; app.R = new G.Renderer(canvas, app.E); app.R.cam = cam; app.R.reset(); layout(); }
+        catch (err) { boot.classList.add('err'); boot.textContent = '画面没能恢复。请刷新页面。\n\n' + (err && err.message || err); return; }
+        app.glLost = false; last = performance.now(); boot.classList.add('off');
+      });
+      // 第一次进入时给一条操作提示（不进编年史）
+      setTimeout(() => { if (!app.glLost && app.ui) app.ui.toast('拖动 = 搅动水流 · 单击 = 选取个体或取一份水样 · 按 H 看机制与边界'); }, 9000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) last = performance.now(); });
+      app.fastForward = secs => { const n = Math.round(secs / app.E.P.tick); for (let i = 0; i < n; i++) app.E.step(); app.E.fx.length = 0; app.ui._obsKey = null; };
+      const ff = Number(q.get('ff') || 0);
+      if (ff > 0) { boot.textContent = '快进中'; setTimeout(() => { app.fastForward(ff); boot.classList.add('off'); requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); }, 30); }
+      else { requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); }); setTimeout(() => boot.classList.add('off'), 250); }
+    } catch (err) {
+      boot.classList.add('err');
+      boot.textContent = '方舟未能凝聚\n\n' + (err && err.message ? err.message : err) + '\n\n需要支持 WebGL2 的浏览器（Chrome / Edge / Safari 15+ / Firefox）。';
+      console.error(err);
+    }
+  }
+  start();
+})();
+
+</script>
+</body>
+</html>
