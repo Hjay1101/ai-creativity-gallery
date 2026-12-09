@@ -348,4 +348,37 @@ export const works = [
       "history": "The four works share a brief. No model ranking was conducted."
     }
   },
+  {
+    "id": "EXP-011",
+    "slug": "EXP-011-genesis-ark",
+    "model": "GLM-5.4",
+    "tool": "ZCode",
+    "webgl": "required",
+    "hasPrompt": false,
+    "video": null,
+    "zh": {
+      "title": "生命方舟 · Genesis",
+      "field": "生态模拟",
+      "scene": "模拟水滴中的生态",
+      "description": "一滴悬在星海的海水，藻类与动物在光、养分和捕食中自行演化。",
+      "goal": "观察流体、物质循环与遗传规则共同塑造的生态。",
+      "controls": "拖动搅水，点击观察；H 查看机制，空格暂停。",
+      "requirements": "需要 WebGL2；原作界面为中文。",
+      "evidence": "作品附有作者记录的模拟和浏览器验证；HTML 构建可逐字节复现。",
+      "limits": "没有存档；长时捕食者可能依赖方舟兜底。原始 Prompt 待核验。",
+      "history": "未评分。"
+    },
+    "en": {
+      "title": "Genesis Ark",
+      "field": "Ecosystem simulation",
+      "scene": "An ecosystem in a droplet",
+      "description": "Algae and animals evolve in a droplet shaped by light, nutrients and predation.",
+      "goal": "Observe an ecosystem shaped by fluid, material cycles and inheritance.",
+      "controls": "Drag to stir, click to inspect, H for mechanisms, space to pause.",
+      "requirements": "WebGL2 required; the original interface is in Chinese.",
+      "evidence": "The project includes creator-reported simulation and browser checks; the HTML rebuild matches byte for byte.",
+      "limits": "No save feature; predators may rely on reseeding in long runs. The original prompt is unavailable.",
+      "history": "Unscored."
+    }
+  },
 ];
