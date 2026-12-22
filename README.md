@@ -31,6 +31,7 @@ First collection V0.1 · November 29, 2026. Gallery V1.0 is live; play online or
 | EXP-009 | [梦境之门 / Beyond Dreams](experiments/EXP-009-mirror-tide/README.md) | GLM-5.4 · ZCode | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-009&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-009&lang=en) |
 | EXP-010 | [潮汐之外 / Beyond the Tide](experiments/EXP-010-beyond-the-tide/README.md) | Kimi K3.1 Pro · Kimi Code | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-010&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-010&lang=en) |
 | EXP-011 | [生命方舟 · Genesis](experiments/EXP-011-genesis-ark/README.md) | GLM-5.4 · ZCode | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-011&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-011&lang=en) |
+| EXP-012 | [圣诞树的另一面 / A Christmas Letter](experiments/EXP-012-christmas-letter/README.md) | GPT-6.3 Astra · Codex | [体验 / Play](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-012&lang=zh) · [EN](https://hjay1101.github.io/ai-creativity-gallery/play.html?work=EXP-012&lang=en) |
 
 [梦境之门：共用题目与四件作品 / Beyond Dreams: shared brief and four works](experiments/CHALLENGE-beyond-dreams/README.md)
 

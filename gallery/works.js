@@ -381,4 +381,37 @@ export const works = [
       "history": "Unscored."
     }
   },
+  {
+    "id": "EXP-012",
+    "slug": "EXP-012-christmas-letter",
+    "model": "GPT-6.3 Astra",
+    "tool": "Codex",
+    "webgl": "required",
+    "hasPrompt": false,
+    "video": null,
+    "zh": {
+      "title": "圣诞树的另一面",
+      "field": "粒子艺术",
+      "scene": "展厅互动适配版",
+      "description": "转动一棵冰蓝色粒子圣诞树，读出藏在侧面的祝福。",
+      "goal": "让旋转视角成为拆开一封信的过程。",
+      "controls": "拖动滑杆或点「转动拆信」；点「写一封」修改祝福，可保存离线贺卡。",
+      "requirements": "需要 WebGL2；短片预览无配乐。",
+      "evidence": "2026 年 12 月 22 日，Chrome 桌面和模拟手机视口通过转动、改字与短片入口；模拟手机视口验证保存并重新打开贺卡。",
+      "limits": "展厅版基于未完成源码适配；原始拍摄母版单独提供。实体手机、其他浏览器及完整短片未全面验证。",
+      "history": "原创构思参考了三条圣诞树视频；未评分。"
+    },
+    "en": {
+      "title": "A Christmas Letter",
+      "field": "Particle art",
+      "scene": "Interactive gallery adaptation",
+      "description": "Turn an icy particle tree to reveal a message hidden in its side.",
+      "goal": "Make changing perspective feel like opening a letter.",
+      "controls": "Drag the slider or turn the tree; write a short message and save a standalone card.",
+      "requirements": "WebGL2 required; the film preview is silent.",
+      "evidence": "On December 22, 2026, Chrome desktop and simulated mobile checks covered rotation, editing and film entry; saving and reopening a card was checked on the simulated mobile viewport.",
+      "limits": "The gallery version adapts incomplete source; the original capture master is provided separately. Physical phones, other browsers and the complete film were not fully tested.",
+      "history": "The original concept drew inspiration from three Christmas-tree videos; unscored."
+    }
+  },
 ];
